@@ -1040,21 +1040,119 @@ function handleJokerSettingsPoint(cx, cy) {
 // ---- SKIN MERGE (combine two skins into a new one) ----
 let mergeA = null, mergeB = null, mergeNext = 'A';
 
-function skinNameIn(i, l) {
-    return isCustomSkin(i) ? (l === 'he' ? SKINS[i].nameHe : SKINS[i].nameEn) : STR[l].skinNames[i];
+// ---- Color mixing: every color of the new skin is halfway between the two ----
+function parseColor(c) {
+    if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
+    const p = c.match(/[\d.]+/g).map(Number);
+    const alpha = p.length > 3 ? p[3] : 1;
+    if (c.startsWith('hsl')) return [...hslToRgb(p[0], p[1] / 100, p[2] / 100), alpha];
+    return [p[0], p[1], p[2], alpha];
+}
+function hslToRgb(h, s, l) {
+    const k = n => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+}
+function rgbToHsl([r, g, b]) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, s, l];
+}
+// Mix by hue (not plain averaging) so e.g. blue + red = bright purple instead of gray-brown
+function mixColor(c1, c2) {
+    const a = parseColor(c1), b = parseColor(c2);
+    const [h1, s1, l1] = rgbToHsl(a), [h2, s2, l2] = rgbToHsl(b);
+    let h;
+    if (s1 < 0.15 && s2 >= 0.15) h = h2;          // a near-gray color takes the other one's hue
+    else if (s2 < 0.15 && s1 >= 0.15) h = h1;
+    else {
+        let diff = h2 - h1;
+        if (diff > 180) diff -= 360;
+        if (diff < -180) diff += 360;
+        h = (h1 + diff / 2 + 360) % 360;
+    }
+    const s = Math.max(s1, s2), l = (l1 + l2) / 2, alpha = (a[3] + b[3]) / 2;
+    return `hsla(${Math.round(h)},${Math.round(s * 100)}%,${Math.round(l * 100)}%,${+alpha.toFixed(2)})`;
 }
 
-// Robe + stars + fireball core from the first skin, hat + fireball glow from the second
+// ---- One fitting name for each combination ----
+// Every skin remembers which base skins it is made of (0 classic, 1 ice, 2 forest, 3 dragon, 4 gold, 5 shadow)
+const PAIR_NAMES = {
+    '0,1': ['קוסם הכפור', 'Frost Mage'],      '0,2': ['דרואיד', 'Druid'],
+    '0,3': ['קוסם הלהבה', 'Flame Mage'],      '0,4': ['המלך הקוסם', 'Wizard King'],
+    '0,5': ['מכשף האופל', 'Dark Sorcerer'],   '1,2': ['שומר החורף', 'Winter Keeper'],
+    '1,3': ['דרקון הקרח', 'Ice Dragon'],      '1,4': ['קוסם היהלום', 'Diamond Mage'],
+    '1,5': ['רוח הכפור', 'Frost Ghost'],      '2,3': ['דרקון הג׳ונגל', 'Jungle Dragon'],
+    '2,4': ['אלף הזהב', 'Golden Elf'],        '2,5': ['שומר יער האופל', 'Dark Forest Keeper'],
+    '3,4': ['דרקון הזהב', 'Golden Dragon'],   '3,5': ['דרקון הצללים', 'Shadow Dragon'],
+    '4,5': ['ליקוי חמה', 'Eclipse'],
+};
+// Names for skins made of 3 or more base skins
+const EPIC_NAMES = [
+    ['קוסם הקשת', 'Rainbow Mage'], ['אדון הכאוס', 'Chaos Lord'], ['קוסם הכוכבים', 'Star Wizard'],
+    ['סערה קוסמית', 'Cosmic Storm'], ['רוח הקסם', 'Magic Spirit'], ['ארכי-קוסם', 'Archmage'],
+    ['נסיך הגלקסיה', 'Galaxy Prince'], ['שליט האיתנים', 'Elemental Lord'], ['קוסם הברק', 'Lightning Mage'],
+    ['עין הסערה', 'Eye of the Storm'], ['פניקס', 'Phoenix'], ['טיטאן', 'Titan'],
+];
+
+function skinElements(i) {
+    if (!isCustomSkin(i)) return [i];
+    const s = SKINS[i];
+    if (s.elements) return s.elements;
+    // Older merged skins were named "Ice+Dragon": recover their parts from the name
+    return (s.nameEn || '').split('+').map(n => STR.en.skinNames.indexOf(n)).filter(k => k >= 0);
+}
+
+function nameForElements(els) {
+    if (els.length === 1) return [STR.he.skinNames[els[0]], STR.en.skinNames[els[0]]];
+    if (els.length === 2) return PAIR_NAMES[els.join(',')];
+    if (els.length === BASE_SKIN_COUNT) return ['קוסם האגדה', 'Legendary Wizard'];
+    const hash = els.reduce((h, e) => h * 7 + e + 1, 0);
+    return EPIC_NAMES[hash % EPIC_NAMES.length];
+}
+
+// The new skin is a real mix: every color is blended from both skins
 function mergeSkins(a, b) {
     const A = SKINS[a], B = SKINS[b];
+    const elements = [...new Set([...skinElements(a), ...skinElements(b)])].sort((x, y) => x - y);
+    const [nameHe, nameEn] = nameForElements(elements);
     return {
-        robe: A.robe, star: A.star, hat: B.hat, brim: B.brim,
-        fire: [A.fire[0], B.fire[1], B.fire[2], A.fire[3]],
-        spark: B.spark,
-        nameHe: `${skinNameIn(a, 'he')}+${skinNameIn(b, 'he')}`,
-        nameEn: `${skinNameIn(a, 'en')}+${skinNameIn(b, 'en')}`,
+        robe: mixColor(A.robe, B.robe), hat: mixColor(A.hat, B.hat),
+        brim: mixColor(A.brim, B.brim), star: mixColor(A.star, B.star),
+        fire: A.fire.map((c, k) => mixColor(c, B.fire[k])),
+        spark: mixColor(A.spark, B.spark),
+        elements, nameHe, nameEn,
     };
 }
+
+// Same name already taken (e.g. Ice + "Ice Dragon" is Ice Dragon again) -> add II, III...
+function makeNameUnique(s) {
+    const taken = new Set(SKINS.filter(o => o !== s).map(o => o.nameHe));
+    const marks = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X', ' XI'];
+    const k = marks.findIndex(m => !taken.has(s.nameHe + m));
+    s.nameHe += marks[k]; s.nameEn += marks[k];
+    return s;
+}
+
+// Upgrade merged skins made with the old "hat from one, robe from the other" style
+(function upgradeOldMergedSkins() {
+    let changed = false;
+    for (let i = BASE_SKIN_COUNT; i < SKINS.length; i++) {
+        if (SKINS[i].elements) continue;
+        const els = skinElements(i);
+        if (els.length < 2) continue;
+        const fresh = els.length === 2 ? mergeSkins(els[0], els[1]) : null;
+        const upgraded = fresh || { ...SKINS[i], elements: els, nameHe: nameForElements(els)[0], nameEn: nameForElements(els)[1] };
+        SKINS[i] = makeNameUnique(upgraded);
+        changed = true;
+    }
+    if (changed) saveCustomSkins();
+})();
 
 function getMergeBoxRect(k) { // 0 = first, 1 = second, 2 = result
     const bw = W * 0.26, gap = W * 0.07;
@@ -1095,7 +1193,7 @@ function drawSkinMerge() {
     ctx.textAlign = 'center';
     drawScreenTitle(t('jkMerge'), H * 0.09);
 
-    const result = mergeA !== null && mergeB !== null && mergeA !== mergeB ? mergeSkins(mergeA, mergeB) : null;
+    const result = mergeA !== null && mergeB !== null && mergeA !== mergeB ? makeNameUnique(mergeSkins(mergeA, mergeB)) : null;
     drawSkinPreviewBox(getMergeBoxRect(0), mergeA !== null ? SKINS[mergeA] : null, '#44ddff', mergeA !== null ? skinName(mergeA) : '');
     drawSkinPreviewBox(getMergeBoxRect(1), mergeB !== null ? SKINS[mergeB] : null, '#ff66cc', mergeB !== null ? skinName(mergeB) : '');
     drawSkinPreviewBox(getMergeBoxRect(2), result, '#ffdd00', result ? (lang === 'he' ? result.nameHe : result.nameEn) : '');
@@ -1133,7 +1231,7 @@ function handleSkinMergePoint(cx, cy) {
     if (hitBtn(getMergeCreateRect(), cx, cy)) {
         if (mergeA === null || mergeB === null || mergeA === mergeB) { flashMessage(t('mergePick'), false); return; }
         if (SKINS.length - BASE_SKIN_COUNT >= MAX_CUSTOM_SKINS) { flashMessage(t('mergeMax'), false); return; }
-        SKINS.push(mergeSkins(mergeA, mergeB));
+        SKINS.push(makeNameUnique(mergeSkins(mergeA, mergeB)));
         SKIN_PRICES.push(0);
         const idx = SKINS.length - 1;
         ownedSkins.push(idx);
