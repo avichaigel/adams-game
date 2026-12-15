@@ -78,7 +78,7 @@ const STR = {
         language: '🌐 שפה', leaderboard: '🏆 טבלת שיאים', noScores: 'אין שיאים עדיין',
         back: '◀ חזרה', coins: n => `🪙 ${n} נקודות`,
         shopTitle: '🎨 Skins',
-        selected: '✓ נבחר', tapToSelect: 'לחץ לבחירה', needMore: n => `צריך עוד ${n} נקודות`,
+        selected: '✓ נבחר', tapToSelect: 'לחץ לבחירה', sell: 'מכירה', sold: n => `מכרת! קיבלת ${n} נקודות`, needMore: n => `צריך עוד ${n} נקודות`,
         paused: '⏸ השהה', tapToResume: 'לחץ להמשיך',
         finalScore: s => `ניקוד סופי: ${s}`,
         coinsEarned: (n, total) => `🪙 +${n} נקודות  (סה״כ ${total})`,
@@ -94,7 +94,7 @@ const STR = {
         language: '🌐 Language', leaderboard: '🏆 High Scores', noScores: 'No scores yet',
         back: '◀ Back', coins: n => `🪙 ${n} points`,
         shopTitle: '🎨 Skins',
-        selected: '✓ Selected', tapToSelect: 'Tap to select', needMore: n => `Need ${n} more points`,
+        selected: '✓ Selected', tapToSelect: 'Tap to select', sell: 'Sell', sold: n => `Sold! +${n} points`, needMore: n => `Need ${n} more points`,
         paused: '⏸ Paused', tapToResume: 'Tap to resume',
         finalScore: s => `Final score: ${s}`,
         coinsEarned: (n, total) => `🪙 +${n} points  (total ${total})`,
@@ -825,6 +825,13 @@ function drawCoinCounter() {
 // ---- SKIN SHOP ----
 let shopMessage = '';
 let shopMessageTimer = 0;
+let shopMessageColor = '#ff6666';
+
+function getSellButtonRect(i) {
+    const r = getSkinCardRect(i);
+    const w = r.w * 0.26, h = r.h * 0.17;
+    return { x: r.x + 6, y: r.y + r.h - h - 6, w, h };
+}
 
 function getSkinCardRect(i) {
     const cols = 2;
@@ -873,15 +880,30 @@ function drawSkinShop() {
         ctx.fillStyle = '#ffffff';
         ctx.fillText(t('skinNames')[i], r.x + r.w / 2, r.y + r.h * 0.78);
 
+        // Bought skins get a small red "sell" button in the bottom corner
+        const canSell = owned && SKIN_PRICES[i] > 0;
+        if (canSell) {
+            const sb = getSellButtonRect(i);
+            ctx.fillStyle = '#cc1122';
+            ctx.beginPath();
+            ctx.roundRect(sb.x, sb.y, sb.w, sb.h, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#ff8888'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.font = `bold ${Math.floor(W * 0.03)}px Arial`;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(t('sell'), sb.x + sb.w / 2, sb.y + sb.h * 0.7, sb.w - 4);
+        }
+
         ctx.font = `${Math.floor(W * 0.036)}px Arial`;
         ctx.fillStyle = selected ? '#00ff88' : owned ? '#ddccff' : '#ffdd00';
-        ctx.fillText(selected ? t('selected') : owned ? t('tapToSelect') : `${SKIN_PRICES[i]} 🪙`, r.x + r.w / 2, r.y + r.h * 0.94);
+        const statusX = canSell ? r.x + r.w * 0.64 : r.x + r.w / 2;
+        ctx.fillText(selected ? t('selected') : owned ? t('tapToSelect') : `${SKIN_PRICES[i]} 🪙`, statusX, r.y + r.h * 0.94, canSell ? r.w * 0.6 : r.w);
     });
 
     if (shopMessageTimer > 0) {
         shopMessageTimer--;
         ctx.font = `bold ${Math.floor(W * 0.05)}px Arial`;
-        ctx.fillStyle = '#ff6666';
+        ctx.fillStyle = shopMessageColor;
         ctx.fillText(shopMessage, W / 2, H * 0.83);
     }
 
@@ -900,6 +922,17 @@ function handleShopPoint(cx, cy) {
     if (hitBtn(getShopBackRect(), cx, cy)) { gameState = 'menu'; return; }
     for (let i = 0; i < SKINS.length; i++) {
         if (!hitBtn(getSkinCardRect(i), cx, cy)) continue;
+        if (ownedSkins.includes(i) && SKIN_PRICES[i] > 0 && hitBtn(getSellButtonRect(i), cx, cy)) {
+            // Sell: full refund, skin goes back to the shop
+            coins += SKIN_PRICES[i];
+            ownedSkins = ownedSkins.filter(k => k !== i);
+            if (selectedSkin === i) selectedSkin = 0;
+            shopMessage = t('sold', SKIN_PRICES[i]);
+            shopMessageColor = '#66ff99';
+            shopMessageTimer = 120;
+            saveSkinData();
+            return;
+        }
         if (ownedSkins.includes(i)) {
             selectedSkin = i;
         } else if (coins >= SKIN_PRICES[i]) {
@@ -908,6 +941,7 @@ function handleShopPoint(cx, cy) {
             selectedSkin = i;
         } else {
             shopMessage = t('needMore', SKIN_PRICES[i] - coins);
+            shopMessageColor = '#ff6666';
             shopMessageTimer = 120;
         }
         saveSkinData();
