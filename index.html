@@ -1002,7 +1002,7 @@ function gameLoop() {
                     if (m.health <= 0) {
                         spawnParticles(m.x, m.y, '#00ff88', 12);
                         monsters.splice(j, 1);
-                        score += 10;
+                        score += Math.round(m.maxHealth * 1.25); // tougher monsters give more stars
                         document.getElementById('score').textContent = score;
                         if (score >= nextLifeScore) {
                             nextLifeScore += 100;
