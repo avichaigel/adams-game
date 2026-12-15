@@ -329,6 +329,8 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && gameState === 'menu') restartGame();
     if ((e.key === 'm' || e.key === 'M') && gameState === 'gameover') gameState = 'menu';
     if (e.key === ' ') e.preventDefault();
+    // 'א' quits the current game and keeps everything earned so far
+    if (e.key === 'א' && gameState === 'playing') endGame();
 });
 document.addEventListener('keyup', e => keys[e.key] = false);
 canvas.addEventListener('click', (e) => {
@@ -1425,6 +1427,14 @@ document.getElementById('nameInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') submitName();
 });
 
+// ---- END GAME (death or quitting with 'א') ----
+function endGame() {
+    gamePaused = false;
+    shootHeld = false;
+    gameState = 'naming';
+    if (!scoreWasSaved) { showNameOverlay(); scoreWasSaved = true; }
+}
+
 // ---- RESTART ----
 function restartGame() {
     document.getElementById('nameOverlay').style.display = 'none';
@@ -1643,7 +1653,7 @@ function gameLoop() {
                     player.health--;
                     player.invincible = 65;
                     document.getElementById('health').textContent = player.health;
-                    if (player.health <= 0) { gameState = 'naming'; if (!scoreWasSaved) { showNameOverlay(); scoreWasSaved = true; } }
+                    if (player.health <= 0) endGame();
                     break;
                 }
             }
