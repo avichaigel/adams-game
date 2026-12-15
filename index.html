@@ -221,6 +221,7 @@ function spawnMonster() {
         speed: 0.7 + lvl * 0.28,
         health: lvl * 2 + 6,
         maxHealth: lvl * 2 + 6,
+        lvl,
         wobble: Math.random() * Math.PI * 2,
         color: `hsl(${120 + lvl * 20}, 80%, 45%)`,
         personality: Math.floor(Math.random() * 4)
@@ -1002,7 +1003,7 @@ function gameLoop() {
                     if (m.health <= 0) {
                         spawnParticles(m.x, m.y, '#00ff88', 12);
                         monsters.splice(j, 1);
-                        score += Math.round(m.maxHealth * 1.25); // tougher monsters give more stars
+                        score += m.lvl * 10; // each monster color is worth 10 more stars
                         document.getElementById('score').textContent = score;
                         if (score >= nextLifeScore) {
                             nextLifeScore += 100;
