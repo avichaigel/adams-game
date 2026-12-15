@@ -234,7 +234,7 @@ function skin() { return SKINS[selectedSkin]; }
 // ---- JOKER (secret owner panel) ----
 // Hidden until unlocked on this device: tap the wizard on the main menu 5 times
 // and enter the secret code. The device remembers it.
-const JOKER_CODE = '4826';
+const JOKER_CODE = '12345';
 let jokerUnlocked = localStorage.getItem('jokerUnlocked') === '1';
 let joker;
 try { joker = JSON.parse(localStorage.getItem('jokerOptions') || '{}'); } catch { joker = {}; }
