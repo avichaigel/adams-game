@@ -85,6 +85,8 @@ const STR = {
         retry: '🔄 נסה שוב', menu: '🏠 תפריט',
         anonymous: 'אנונימי', scoreLabel: s => `ניקוד: ${s}`,
         wave: n => `שלב ${n}`, waveDone: n => `שלב ${n} הושלם! קיבלת נקודה 🪙`,
+        joker: "🃏 ג'וקר", jokerCode: 'קוד סודי:', jokerAdd: '➕ קבל נקודות', jokerAdded: n => `קיבלת ${n} נקודות!`,
+        jkAllSkins: '🎨 כל הסקינים', jkGod: '🛡️ בלתי פגיע', jkFire: '🔥 ירי מטורף', jkGiant: '☄️ כדורי ענק', jkSpeed: '⚡ סופר מהירות', jkLives: '❤️ 99 חיים', jkLock: '🔒 הסתר ג׳וקר', jkGotSkins: 'כל הסקינים שלך!',
         record: '🏆 שיא!', enterName: 'הכנס את שמך:', namePlaceholder: 'שמך...', ok: 'אישור ✓',
         skinNames: ['קלאסי', 'קרח', 'יער', 'דרקון', 'זהב', 'צל'],
     },
@@ -101,6 +103,8 @@ const STR = {
         retry: '🔄 Retry', menu: '🏠 Menu',
         anonymous: 'Anonymous', scoreLabel: s => `Score: ${s}`,
         wave: n => `Wave ${n}`, waveDone: n => `Wave ${n} cleared! +1 🪙`,
+        joker: '🃏 Joker', jokerCode: 'Secret code:', jokerAdd: '➕ Get points', jokerAdded: n => `You got ${n} points!`,
+        jkAllSkins: '🎨 All skins', jkGod: '🛡️ Invincible', jkFire: '🔥 Crazy fire', jkGiant: '☄️ Giant fireballs', jkSpeed: '⚡ Super speed', jkLives: '❤️ 99 lives', jkLock: '🔒 Hide Joker', jkGotSkins: 'All skins are yours!',
         record: '🏆 High score!', enterName: 'Enter your name:', namePlaceholder: 'Your name...', ok: 'OK ✓',
         skinNames: ['Classic', 'Ice', 'Forest', 'Dragon', 'Gold', 'Shadow'],
     }
@@ -227,6 +231,20 @@ document.getElementById('coins').textContent = coins;
 
 function skin() { return SKINS[selectedSkin]; }
 
+// ---- JOKER (secret owner panel) ----
+// Hidden until unlocked on this device: tap the wizard on the main menu 5 times
+// and enter the secret code. The device remembers it.
+const JOKER_CODE = '4826';
+let jokerUnlocked = localStorage.getItem('jokerUnlocked') === '1';
+let joker;
+try { joker = JSON.parse(localStorage.getItem('jokerOptions') || '{}'); } catch { joker = {}; }
+let jokerAmount = '';
+let wizardTaps = 0, wizardTapTime = 0;
+
+function saveJoker() {
+    localStorage.setItem('jokerOptions', JSON.stringify(joker));
+}
+
 // ---- VIRTUAL JOYSTICK ----
 const joystick = {
     active: false,
@@ -249,7 +267,7 @@ canvas.addEventListener('touchstart', (e) => {
         return;
     }
     if (gameState === 'naming') { return; }
-    if (gameState === 'menu' || gameState === 'menuScores' || gameState === 'menuSkins') { handleMenuTouch(e.changedTouches[0]); return; }
+    if (gameState === 'menu' || gameState === 'menuScores' || gameState === 'menuSkins' || gameState === 'menuJoker') { handleMenuTouch(e.changedTouches[0]); return; }
     const t0 = e.changedTouches[0];
     touchStartTime = Date.now();
     touchStartX = t0.clientX;
@@ -307,7 +325,7 @@ const keys = {};
 document.addEventListener('keydown', e => {
     keys[e.key] = true;
     if (e.key === 'Escape' && gameState === 'playing') gamePaused = !gamePaused;
-    if (e.key === 'Escape' && (gameState === 'menuScores' || gameState === 'menuSkins')) gameState = 'menu';
+    if (e.key === 'Escape' && (gameState === 'menuScores' || gameState === 'menuSkins' || gameState === 'menuJoker')) gameState = 'menu';
     if (e.key === 'Enter' && gameState === 'menu') restartGame();
     if ((e.key === 'm' || e.key === 'M') && gameState === 'gameover') gameState = 'menu';
     if (e.key === ' ') e.preventDefault();
@@ -322,7 +340,7 @@ canvas.addEventListener('click', (e) => {
         restartGame();
         return;
     }
-    if (gameState === 'menu' || gameState === 'menuScores' || gameState === 'menuSkins') handleMenuClick(e);
+    if (gameState === 'menu' || gameState === 'menuScores' || gameState === 'menuSkins' || gameState === 'menuJoker') handleMenuClick(e);
 });
 canvas.addEventListener('mousedown', () => { if (gameState === 'playing' && !gamePaused) shootHeld = true; });
 canvas.addEventListener('mouseup', () => { shootHeld = false; });
@@ -367,12 +385,16 @@ function shoot() {
         angle = Math.atan2(player.dy, player.dx);
     }
 
-    fireballs.push({
-        x: player.x, y: player.y,
-        dx: Math.cos(angle) * 7.5,
-        dy: Math.sin(angle) * 7.5,
-        r: 9, life: 110
-    });
+    // Joker "crazy fire" shoots a 5-way spread
+    const spread = joker.crazyFire ? [-0.4, -0.2, 0, 0.2, 0.4] : [0];
+    for (const off of spread) {
+        fireballs.push({
+            x: player.x, y: player.y,
+            dx: Math.cos(angle + off) * 7.5,
+            dy: Math.sin(angle + off) * 7.5,
+            r: joker.giant ? 24 : 9, life: 110
+        });
+    }
 }
 
 // ---- SPAWN PARTICLES ----
@@ -731,11 +753,177 @@ function drawMenu() {
     ctx.fillStyle = '#ffffff';
     ctx.fillText(t('language'), lb.x + lb.w / 2, lb.y + lb.h * 0.66);
 
+    // Joker button (top corner, only on the owner's device)
+    if (jokerUnlocked) {
+        const jb = getJokerButtonRect();
+        ctx.fillStyle = '#aa0066';
+        ctx.beginPath();
+        ctx.roundRect(jb.x, jb.y, jb.w, jb.h, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#ff66cc'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = `bold ${Math.floor(W * 0.038)}px Arial`;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(t('joker'), jb.x + jb.w / 2, jb.y + jb.h * 0.66);
+    }
+
     if (langMenuOpen) drawLangMenu();
 }
 
 function getLangButtonRect() {
     return { x: W * 0.03, y: H * 0.015, w: W * 0.28, h: H * 0.06 };
+}
+
+function getJokerButtonRect() {
+    return { x: W * 0.69, y: H * 0.015, w: W * 0.28, h: H * 0.06 };
+}
+
+function getMenuWizardRect() {
+    return { x: W / 2 - 40, y: H * 0.42 - 60, w: 80, h: 110 };
+}
+
+// ---- JOKER SCREEN ----
+const JOKER_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'];
+const JOKER_TOGGLES = ['allSkins', 'god', 'crazyFire', 'giant', 'speed', 'lives'];
+const JOKER_TOGGLE_LABELS = { allSkins: 'jkAllSkins', god: 'jkGod', crazyFire: 'jkFire', giant: 'jkGiant', speed: 'jkSpeed', lives: 'jkLives' };
+
+function getJokerKeyRect(i) {
+    const areaW = W * 0.7, gap = W * 0.02;
+    const kw = (areaW - gap * 2) / 3, kh = H * 0.052;
+    const col = i % 3, row = Math.floor(i / 3);
+    return { x: (W - areaW) / 2 + col * (kw + gap), y: H * 0.235 + row * (kh + H * 0.008), w: kw, h: kh };
+}
+function getJokerAddRect() {
+    const w = W * 0.7;
+    return { x: (W - w) / 2, y: H * 0.47, w, h: H * 0.058 };
+}
+function getJokerToggleRect(i) {
+    const areaW = W * 0.9, gap = W * 0.03;
+    const tw = (areaW - gap) / 2, th = H * 0.058;
+    const col = i % 2, row = Math.floor(i / 2);
+    return { x: (W - areaW) / 2 + col * (tw + gap), y: H * 0.55 + row * (th + H * 0.012), w: tw, h: th };
+}
+function getJokerLockRect() {
+    const w = W * 0.5;
+    return { x: (W - w) / 2, y: H * 0.765, w, h: H * 0.045 };
+}
+
+function drawJokerBtn(r, fill, stroke, text, fontScale = 0.045) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.w, r.h, 10);
+    ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = `bold ${Math.floor(W * fontScale)}px Arial`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, r.x + r.w / 2, r.y + r.h * 0.67, r.w - 8);
+}
+
+function drawJokerScreen() {
+    drawBackground();
+    ctx.textAlign = 'center';
+    drawCoinCounter();
+
+    ctx.font = `bold ${Math.floor(W * 0.075)}px Arial`;
+    ctx.fillStyle = '#ff66cc';
+    ctx.shadowColor = '#ff00aa'; ctx.shadowBlur = 16;
+    ctx.fillText(t('joker'), W / 2, H * 0.145);
+    ctx.shadowBlur = 0;
+
+    // Amount display
+    const d = { x: W * 0.15, y: H * 0.165, w: W * 0.7, h: H * 0.06 };
+    ctx.fillStyle = '#0d0020';
+    ctx.beginPath(); ctx.roundRect(d.x, d.y, d.w, d.h, 10); ctx.fill();
+    ctx.strokeStyle = '#ff66cc'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = `bold ${Math.floor(W * 0.06)}px Arial`;
+    ctx.fillStyle = jokerAmount ? '#ffdd00' : '#666688';
+    ctx.fillText(`🪙 ${jokerAmount || '0'}`, W / 2, d.y + d.h * 0.7);
+
+    JOKER_KEYS.forEach((k, i) => {
+        const isFn = k === 'C' || k === '⌫';
+        drawJokerBtn(getJokerKeyRect(i), isFn ? '#553366' : '#330066', '#aa66ff', k, 0.05);
+    });
+    drawJokerBtn(getJokerAddRect(), '#00884a', '#00ff88', t('jokerAdd'), 0.05);
+
+    JOKER_TOGGLES.forEach((key, i) => {
+        const on = key === 'allSkins' ? ownedSkins.length === SKINS.length : !!joker[key];
+        drawJokerBtn(getJokerToggleRect(i), on ? '#aa0066' : '#2a1040', on ? '#ff66cc' : '#665588',
+            (on ? '✓ ' : '') + t(JOKER_TOGGLE_LABELS[key]), 0.04);
+    });
+
+    drawJokerBtn(getJokerLockRect(), '#333344', '#777799', t('jkLock'), 0.035);
+
+    if (shopMessageTimer > 0) {
+        shopMessageTimer--;
+        ctx.font = `bold ${Math.floor(W * 0.05)}px Arial`;
+        ctx.fillStyle = shopMessageColor;
+        ctx.fillText(shopMessage, W / 2, H * 0.86, W * 0.92);
+    }
+
+    const b = getShopBackRect();
+    drawJokerBtn(b, '#440088', '#ffffff44', t('back'), 0.063);
+}
+
+function handleJokerPoint(cx, cy) {
+    if (hitBtn(getShopBackRect(), cx, cy)) { gameState = 'menu'; return; }
+    for (let i = 0; i < JOKER_KEYS.length; i++) {
+        if (!hitBtn(getJokerKeyRect(i), cx, cy)) continue;
+        const k = JOKER_KEYS[i];
+        if (k === 'C') jokerAmount = '';
+        else if (k === '⌫') jokerAmount = jokerAmount.slice(0, -1);
+        else if (jokerAmount.length < 7) jokerAmount = (jokerAmount + k).replace(/^0+/, '');
+        return;
+    }
+    if (hitBtn(getJokerAddRect(), cx, cy)) {
+        const n = parseInt(jokerAmount, 10) || 0;
+        if (n > 0) {
+            coins += n;
+            saveSkinData();
+            shopMessage = t('jokerAdded', n);
+            shopMessageColor = '#66ff99';
+            shopMessageTimer = 120;
+            jokerAmount = '';
+        }
+        return;
+    }
+    for (let i = 0; i < JOKER_TOGGLES.length; i++) {
+        if (!hitBtn(getJokerToggleRect(i), cx, cy)) continue;
+        const key = JOKER_TOGGLES[i];
+        if (key === 'allSkins') {
+            ownedSkins = SKINS.map((_, k) => k);
+            saveSkinData();
+            shopMessage = t('jkGotSkins');
+            shopMessageColor = '#66ff99';
+            shopMessageTimer = 120;
+        } else {
+            joker[key] = !joker[key];
+            saveJoker();
+        }
+        return;
+    }
+    if (hitBtn(getJokerLockRect(), cx, cy)) {
+        jokerUnlocked = false;
+        localStorage.removeItem('jokerUnlocked');
+        joker = {};
+        saveJoker();
+        gameState = 'menu';
+    }
+}
+
+// Secret unlock: 5 quick taps on the menu wizard, then the code
+function handleWizardTap() {
+    const now = Date.now();
+    wizardTaps = now - wizardTapTime < 800 ? wizardTaps + 1 : 1;
+    wizardTapTime = now;
+    if (wizardTaps < 5 || jokerUnlocked) return;
+    wizardTaps = 0;
+    // Let the touch finish before the prompt opens
+    setTimeout(() => {
+        const code = prompt(t('jokerCode'));
+        if (code !== null && code.trim() === JOKER_CODE) {
+            jokerUnlocked = true;
+            localStorage.setItem('jokerUnlocked', '1');
+        }
+    }, 50);
 }
 
 const LANG_OPTIONS = [{ code: 'en', label: 'English' }, { code: 'he', label: 'עברית' }];
@@ -974,6 +1162,18 @@ function handleMenuPoint(cx, cy) {
         langMenuOpen = true;
         return;
     }
+    if (gameState === 'menu' && jokerUnlocked && hitBtn(getJokerButtonRect(), cx, cy)) {
+        gameState = 'menuJoker';
+        return;
+    }
+    if (gameState === 'menu' && hitBtn(getMenuWizardRect(), cx, cy)) {
+        handleWizardTap();
+        return;
+    }
+    if (gameState === 'menuJoker') {
+        handleJokerPoint(cx, cy);
+        return;
+    }
     if (gameState === 'menu') {
         const playR = getMenuButtonRect(0);
         const scoresR = getMenuButtonRect(1);
@@ -1175,14 +1375,15 @@ function restartGame() {
     score = 0;
     scoreWasSaved = false;
     player.x = W / 2; player.y = H / 2;
-    player.health = 5; player.invincible = 0;
+    player.health = joker.lives ? 99 : 5; player.invincible = 0;
+    player.speed = joker.speed ? 6 : 3.2;
     player.dx = 0; player.dy = 0;
     monsters = []; fireballs = []; particles = [];
     spawnTimer = 0; spawnRate = 110; shootCooldown = 0; shootHeld = false; shootTouchId = null;
     nextLifeScore = 100; lifeGainTimer = 0;
     coinsThisGame = 0; waveBreak = 0;
     startWave(1);
-    document.getElementById('health').textContent = '5';
+    document.getElementById('health').textContent = player.health;
     document.getElementById('score').textContent = '0';
 }
 
@@ -1198,6 +1399,12 @@ function gameLoop() {
 
     if (gameState === 'menuScores') {
         drawMenuLeaderboard();
+        requestAnimationFrame(gameLoop);
+        return;
+    }
+
+    if (gameState === 'menuJoker') {
+        drawJokerScreen();
         requestAnimationFrame(gameLoop);
         return;
     }
@@ -1270,7 +1477,7 @@ function gameLoop() {
         if (shootCooldown > 0) shootCooldown--;
         if (wantsToShoot && shootCooldown <= 0 && monsters.length > 0) {
             shoot();
-            shootCooldown = SHOOT_COOLDOWN;
+            shootCooldown = joker.crazyFire ? 4 : SHOOT_COOLDOWN;
         }
 
         // Update fireballs
@@ -1366,7 +1573,7 @@ function gameLoop() {
         }
 
         // Monster vs player collision
-        if (player.invincible <= 0) {
+        if (player.invincible <= 0 && !joker.god) {
             for (const m of monsters) {
                 if (Math.hypot(player.x - m.x, player.y - m.y) < player.r + m.r - 5) {
                     player.health--;
