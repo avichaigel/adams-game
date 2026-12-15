@@ -77,7 +77,7 @@ const STR = {
         play: '▶ שחק!', scores: '🏆 טבלת שיאים', skins: '🎨 Skin',
         language: '🌐 שפה', leaderboard: '🏆 טבלת שיאים', noScores: 'אין שיאים עדיין',
         back: '◀ חזרה', coins: n => `🪙 ${n} נקודות`,
-        shopTitle: p => `🎨 Skins — ${p} 🪙 כל אחד`,
+        shopTitle: '🎨 Skins',
         selected: '✓ נבחר', tapToSelect: 'לחץ לבחירה', needMore: n => `צריך עוד ${n} נקודות`,
         paused: '⏸ השהה', tapToResume: 'לחץ להמשיך',
         finalScore: s => `ניקוד סופי: ${s}`,
@@ -93,7 +93,7 @@ const STR = {
         play: '▶ Play!', scores: '🏆 High Scores', skins: '🎨 Skin',
         language: '🌐 Language', leaderboard: '🏆 High Scores', noScores: 'No scores yet',
         back: '◀ Back', coins: n => `🪙 ${n} points`,
-        shopTitle: p => `🎨 Skins — ${p} 🪙 each`,
+        shopTitle: '🎨 Skins',
         selected: '✓ Selected', tapToSelect: 'Tap to select', needMore: n => `Need ${n} more points`,
         paused: '⏸ Paused', tapToResume: 'Tap to resume',
         finalScore: s => `Final score: ${s}`,
@@ -191,7 +191,7 @@ function showBanner(text) {
 }
 
 // ---- COINS & SKINS ----
-const SKIN_PRICE = 50;
+const SKIN_PRICES = [0, 10, 20, 50, 100, 180]; // classic, ice, forest, dragon, gold, shadow
 const SKINS = [
     { robe: '#7700dd', hat: '#5500cc', brim: '#6600dd', star: '#ffdd00',
       fire: ['rgba(255,255,180,0.9)', 'rgba(255,120,0,0.7)', 'rgba(255,0,0,0)', '#fff8a0'], spark: '#ff8800' },
@@ -850,7 +850,7 @@ function drawSkinShop() {
 
     ctx.font = `bold ${Math.floor(W * 0.06)}px Arial`;
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(t('shopTitle', SKIN_PRICE), W / 2, H * 0.125);
+    ctx.fillText(t('shopTitle'), W / 2, H * 0.125);
 
     SKINS.forEach((s, i) => {
         const r = getSkinCardRect(i);
@@ -875,7 +875,7 @@ function drawSkinShop() {
 
         ctx.font = `${Math.floor(W * 0.036)}px Arial`;
         ctx.fillStyle = selected ? '#00ff88' : owned ? '#ddccff' : '#ffdd00';
-        ctx.fillText(selected ? t('selected') : owned ? t('tapToSelect') : `${SKIN_PRICE} 🪙`, r.x + r.w / 2, r.y + r.h * 0.94);
+        ctx.fillText(selected ? t('selected') : owned ? t('tapToSelect') : `${SKIN_PRICES[i]} 🪙`, r.x + r.w / 2, r.y + r.h * 0.94);
     });
 
     if (shopMessageTimer > 0) {
@@ -902,12 +902,12 @@ function handleShopPoint(cx, cy) {
         if (!hitBtn(getSkinCardRect(i), cx, cy)) continue;
         if (ownedSkins.includes(i)) {
             selectedSkin = i;
-        } else if (coins >= SKIN_PRICE) {
-            coins -= SKIN_PRICE;
+        } else if (coins >= SKIN_PRICES[i]) {
+            coins -= SKIN_PRICES[i];
             ownedSkins.push(i);
             selectedSkin = i;
         } else {
-            shopMessage = t('needMore', SKIN_PRICE - coins);
+            shopMessage = t('needMore', SKIN_PRICES[i] - coins);
             shopMessageTimer = 120;
         }
         saveSkinData();
