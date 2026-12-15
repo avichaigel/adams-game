@@ -43,14 +43,16 @@
         ❤️ <span id="health">5</span>
         &nbsp;&nbsp;&nbsp;
         ⭐ <span id="score">0</span>
+        &nbsp;&nbsp;&nbsp;
+        🪙 <span id="coins">0</span>
     </div>
     <canvas id="gameCanvas"></canvas>
 
 <div id="nameOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.82); z-index:100; align-items:center; justify-content:center;">
-    <div style="background:#2a0060; border:2px solid #aa44ff; border-radius:16px; padding:28px 24px; text-align:center; direction:rtl; max-width:300px; width:88%;">
-        <div style="font-size:26px; font-weight:bold; color:#ffdd00; margin-bottom:6px;">🏆 שיא!</div>
+    <div id="nameBox" style="background:#2a0060; border:2px solid #aa44ff; border-radius:16px; padding:28px 24px; text-align:center; direction:rtl; max-width:300px; width:88%;">
+        <div id="nameRecord" style="font-size:26px; font-weight:bold; color:#ffdd00; margin-bottom:6px;">🏆 שיא!</div>
         <div id="nameScoreDisplay" style="font-size:20px; color:#ffffff; margin-bottom:16px;"></div>
-        <div style="font-size:15px; color:#ddccff; margin-bottom:8px;">הכנס את שמך:</div>
+        <div id="nameLabel" style="font-size:15px; color:#ddccff; margin-bottom:8px;">הכנס את שמך:</div>
         <input id="nameInput" type="text" maxlength="12" autocomplete="off"
             style="font-size:20px; padding:8px 12px; border-radius:8px; border:2px solid #8800ff; background:#0d0020; color:#ffffff; width:100%; text-align:center; direction:rtl; outline:none; margin-bottom:12px;" placeholder="שמך...">
         <button id="nameSubmit"
@@ -67,6 +69,65 @@ const W = Math.min(window.innerWidth - 10, 480);
 const H = Math.min(window.innerHeight - 80, 720);
 canvas.width = W;
 canvas.height = H;
+
+// ---- LANGUAGE ----
+const STR = {
+    he: {
+        title1: 'קוסם נגד', title2: 'מפלצות!',
+        play: '▶ שחק!', scores: '🏆 טבלת שיאים', skins: '🎨 Skin',
+        language: '🌐 שפה', leaderboard: '🏆 טבלת שיאים', noScores: 'אין שיאים עדיין',
+        back: '◀ חזרה', coins: n => `🪙 ${n} נקודות`,
+        shopTitle: p => `🎨 Skins — ${p} 🪙 כל אחד`,
+        selected: '✓ נבחר', tapToSelect: 'לחץ לבחירה', needMore: n => `צריך עוד ${n} נקודות`,
+        paused: '⏸ השהה', tapToResume: 'לחץ להמשיך',
+        finalScore: s => `ניקוד סופי: ${s}`,
+        coinsEarned: (n, total) => `🪙 +${n} נקודות  (סה״כ ${total})`,
+        retry: '🔄 נסה שוב', menu: '🏠 תפריט',
+        anonymous: 'אנונימי', scoreLabel: s => `ניקוד: ${s}`,
+        wave: n => `שלב ${n}`, waveDone: n => `שלב ${n} הושלם! קיבלת נקודה 🪙`,
+        record: '🏆 שיא!', enterName: 'הכנס את שמך:', namePlaceholder: 'שמך...', ok: 'אישור ✓',
+        skinNames: ['קלאסי', 'קרח', 'יער', 'דרקון', 'זהב', 'צל'],
+    },
+    en: {
+        title1: 'Wizard vs', title2: 'Monsters!',
+        play: '▶ Play!', scores: '🏆 High Scores', skins: '🎨 Skin',
+        language: '🌐 Language', leaderboard: '🏆 High Scores', noScores: 'No scores yet',
+        back: '◀ Back', coins: n => `🪙 ${n} points`,
+        shopTitle: p => `🎨 Skins — ${p} 🪙 each`,
+        selected: '✓ Selected', tapToSelect: 'Tap to select', needMore: n => `Need ${n} more points`,
+        paused: '⏸ Paused', tapToResume: 'Tap to resume',
+        finalScore: s => `Final score: ${s}`,
+        coinsEarned: (n, total) => `🪙 +${n} points  (total ${total})`,
+        retry: '🔄 Retry', menu: '🏠 Menu',
+        anonymous: 'Anonymous', scoreLabel: s => `Score: ${s}`,
+        wave: n => `Wave ${n}`, waveDone: n => `Wave ${n} cleared! +1 🪙`,
+        record: '🏆 High score!', enterName: 'Enter your name:', namePlaceholder: 'Your name...', ok: 'OK ✓',
+        skinNames: ['Classic', 'Ice', 'Forest', 'Dragon', 'Gold', 'Shadow'],
+    }
+};
+let lang = localStorage.getItem('lang') === 'en' ? 'en' : 'he';
+function t(key, ...args) {
+    const v = STR[lang][key];
+    return typeof v === 'function' ? v(...args) : v;
+}
+function applyLanguage() {
+    document.documentElement.lang = lang;
+    document.getElementById('gameCanvas').dir = lang === 'he' ? 'rtl' : 'ltr';
+    document.getElementById('nameRecord').textContent = t('record');
+    document.getElementById('nameLabel').textContent = t('enterName');
+    document.getElementById('nameInput').placeholder = t('namePlaceholder');
+    document.getElementById('nameSubmit').textContent = t('ok');
+    const dir = lang === 'he' ? 'rtl' : 'ltr';
+    document.getElementById('nameBox').style.direction = dir;
+    document.getElementById('nameInput').style.direction = dir;
+}
+function setLanguage(l) {
+    lang = l;
+    localStorage.setItem('lang', l);
+    applyLanguage();
+}
+let langMenuOpen = false;
+applyLanguage();
 
 // ---- GAME STATE ----
 let gameState = 'menu';
@@ -105,6 +166,67 @@ const PORTAL_HALF = 50; // half-size of each portal opening (total = 100px)
 // ---- PARTICLES ----
 let particles = [];
 
+// ---- WAVES ----
+// Each wave is one monster color. Clear every monster of the wave -> +1 coin.
+let wave = 1;
+let waveSize = 0;        // how many monsters this wave has
+let waveSpawned = 0;     // how many were spawned so far
+let waveBreak = 0;       // frames of rest between waves
+let bannerText = '';
+let bannerTimer = 0;
+let coinsThisGame = 0;
+
+function startWave(n) {
+    wave = n;
+    waveSize = Math.min(4 + n * 2, 24);
+    waveSpawned = 0;
+    spawnTimer = 0;
+    spawnRate = Math.max(45, 110 - n * 8);
+    showBanner(t('wave', n));
+}
+
+function showBanner(text) {
+    bannerText = text;
+    bannerTimer = 110;
+}
+
+// ---- COINS & SKINS ----
+const SKIN_PRICE = 50;
+const SKINS = [
+    { robe: '#7700dd', hat: '#5500cc', brim: '#6600dd', star: '#ffdd00',
+      fire: ['rgba(255,255,180,0.9)', 'rgba(255,120,0,0.7)', 'rgba(255,0,0,0)', '#fff8a0'], spark: '#ff8800' },
+    { robe: '#0077cc', hat: '#005599', brim: '#0088dd', star: '#e0ffff',
+      fire: ['rgba(230,255,255,0.95)', 'rgba(0,180,255,0.7)', 'rgba(0,60,255,0)', '#e0ffff'], spark: '#66ddff' },
+    { robe: '#1a8a2a', hat: '#0d6b1d', brim: '#22aa33', star: '#ffee88',
+      fire: ['rgba(230,255,200,0.95)', 'rgba(60,220,60,0.7)', 'rgba(0,120,0,0)', '#ccffaa'], spark: '#66ff66' },
+    { robe: '#cc2200', hat: '#991100', brim: '#dd3300', star: '#ffaa00',
+      fire: ['rgba(255,220,255,0.95)', 'rgba(255,0,200,0.7)', 'rgba(120,0,255,0)', '#ffccff'], spark: '#ff44cc' },
+    { robe: '#d4a000', hat: '#aa7700', brim: '#e0b000', star: '#ffffff',
+      fire: ['rgba(255,255,255,0.95)', 'rgba(255,230,80,0.75)', 'rgba(255,180,0,0)', '#ffffff'], spark: '#ffee66' },
+    { robe: '#333344', hat: '#111122', brim: '#222233', star: '#aa66ff',
+      fire: ['rgba(220,180,255,0.95)', 'rgba(120,0,200,0.75)', 'rgba(20,0,40,0)', '#cc99ff'], spark: '#9933ff' },
+];
+
+function loadNum(key, def) {
+    const v = parseInt(localStorage.getItem(key), 10);
+    return isNaN(v) ? def : v;
+}
+let coins = loadNum('coins', 0);
+let selectedSkin = Math.min(loadNum('selectedSkin', 0), SKINS.length - 1);
+let ownedSkins;
+try { ownedSkins = JSON.parse(localStorage.getItem('ownedSkins') || '[0]'); } catch { ownedSkins = [0]; }
+if (!ownedSkins.includes(0)) ownedSkins.push(0);
+
+function saveSkinData() {
+    localStorage.setItem('coins', coins);
+    localStorage.setItem('selectedSkin', selectedSkin);
+    localStorage.setItem('ownedSkins', JSON.stringify(ownedSkins));
+    document.getElementById('coins').textContent = coins;
+}
+document.getElementById('coins').textContent = coins;
+
+function skin() { return SKINS[selectedSkin]; }
+
 // ---- VIRTUAL JOYSTICK ----
 const joystick = {
     active: false,
@@ -127,7 +249,7 @@ canvas.addEventListener('touchstart', (e) => {
         return;
     }
     if (gameState === 'naming') { return; }
-    if (gameState === 'menu' || gameState === 'menuScores') { handleMenuTouch(e.changedTouches[0]); return; }
+    if (gameState === 'menu' || gameState === 'menuScores' || gameState === 'menuSkins') { handleMenuTouch(e.changedTouches[0]); return; }
     const t0 = e.changedTouches[0];
     touchStartTime = Date.now();
     touchStartX = t0.clientX;
@@ -185,7 +307,7 @@ const keys = {};
 document.addEventListener('keydown', e => {
     keys[e.key] = true;
     if (e.key === 'Escape' && gameState === 'playing') gamePaused = !gamePaused;
-    if (e.key === 'Escape' && gameState === 'menuScores') gameState = 'menu';
+    if (e.key === 'Escape' && (gameState === 'menuScores' || gameState === 'menuSkins')) gameState = 'menu';
     if (e.key === 'Enter' && gameState === 'menu') restartGame();
     if ((e.key === 'm' || e.key === 'M') && gameState === 'gameover') gameState = 'menu';
     if (e.key === ' ') e.preventDefault();
@@ -200,7 +322,7 @@ canvas.addEventListener('click', (e) => {
         restartGame();
         return;
     }
-    if (gameState === 'menu' || gameState === 'menuScores') handleMenuClick(e);
+    if (gameState === 'menu' || gameState === 'menuScores' || gameState === 'menuSkins') handleMenuClick(e);
 });
 canvas.addEventListener('mousedown', () => { if (gameState === 'playing' && !gamePaused) shootHeld = true; });
 canvas.addEventListener('mouseup', () => { shootHeld = false; });
@@ -214,7 +336,7 @@ function spawnMonster() {
     else if (side === 2) { x = Math.random() * W; y = H + 35; }
     else                 { x = -35; y = Math.random() * H; }
 
-    const lvl = Math.min(Math.floor(score / 60) + 1, 6);
+    const lvl = Math.min(wave, 6);
     monsters.push({
         x, y,
         r: 18 + lvl * 2.5,
@@ -271,18 +393,18 @@ function spawnParticles(x, y, color, count) {
 }
 
 // ---- DRAW WIZARD ----
-function drawWizard(x, y, r) {
+function drawWizard(x, y, r, s = skin()) {
     ctx.save();
     ctx.translate(x, y);
 
     // Robe
-    ctx.fillStyle = '#7700dd';
+    ctx.fillStyle = s.robe;
     ctx.beginPath();
     ctx.ellipse(0, 6, r * 0.85, r * 1.15, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Stars on robe
-    ctx.fillStyle = '#ffdd00';
+    ctx.fillStyle = s.star;
     for (let i = 0; i < 3; i++) {
         const sx = (i - 1) * r * 0.35;
         const sy = r * 0.3 + i * r * 0.15;
@@ -298,7 +420,7 @@ function drawWizard(x, y, r) {
     ctx.fill();
 
     // Hat
-    ctx.fillStyle = '#5500cc';
+    ctx.fillStyle = s.hat;
     ctx.beginPath();
     ctx.moveTo(-r * 0.75, -r * 0.65);
     ctx.lineTo(r * 0.75, -r * 0.65);
@@ -307,13 +429,13 @@ function drawWizard(x, y, r) {
     ctx.fill();
 
     // Hat brim
-    ctx.fillStyle = '#6600dd';
+    ctx.fillStyle = s.brim;
     ctx.beginPath();
     ctx.ellipse(0, -r * 0.65, r * 0.85, r * 0.22, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Hat star
-    ctx.fillStyle = '#ffdd00';
+    ctx.fillStyle = s.star;
     ctx.font = `${r * 0.4}px Arial`;
     ctx.textAlign = 'center';
     ctx.fillText('✦', 0, -r * 1.3);
@@ -418,18 +540,18 @@ function drawMonster(m) {
 }
 
 // ---- DRAW FIREBALL ----
-function drawFireball(f) {
+function drawFireball(f, s = skin()) {
     ctx.save();
     const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 2.5);
-    grad.addColorStop(0,   'rgba(255,255,180,0.9)');
-    grad.addColorStop(0.4, 'rgba(255,120,0,0.7)');
-    grad.addColorStop(1,   'rgba(255,0,0,0)');
+    grad.addColorStop(0,   s.fire[0]);
+    grad.addColorStop(0.4, s.fire[1]);
+    grad.addColorStop(1,   s.fire[2]);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(f.x, f.y, f.r * 2.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#fff8a0';
+    ctx.fillStyle = s.fire[3];
     ctx.beginPath();
     ctx.arc(f.x, f.y, f.r * 0.65, 0, Math.PI * 2);
     ctx.fill();
@@ -552,8 +674,9 @@ function drawBackground() {
 
 // ---- MENU SCREEN ----
 const menuButtons = {
-    play: { label: '▶ שחק!', color: '#8800ff', hover: '#aa22ff' },
-    scores: { label: '🏆 טבלת שיאים', color: '#005599', hover: '#0077cc' }
+    play: { color: '#8800ff', hover: '#aa22ff' },
+    scores: { color: '#005599', hover: '#0077cc' },
+    skins: { color: '#aa5500', hover: '#cc7700' }
 };
 
 function getMenuButtonRect(idx) {
@@ -571,9 +694,12 @@ function drawMenu() {
     ctx.font = `bold ${Math.floor(W * 0.1)}px Arial`;
     ctx.fillStyle = '#ffdd00';
     ctx.shadowColor = '#ff00ff'; ctx.shadowBlur = 18;
-    ctx.fillText('קוסם נגד', W / 2, H * 0.2);
-    ctx.fillText('מפלצות!', W / 2, H * 0.31);
+    ctx.fillText(t('title1'), W / 2, H * 0.2);
+    ctx.fillText(t('title2'), W / 2, H * 0.31);
     ctx.shadowBlur = 0;
+
+    // Coins
+    drawCoinCounter();
 
     // Wizard preview
     drawWizard(W / 2, H * 0.42, 30);
@@ -591,7 +717,52 @@ function drawMenu() {
         ctx.stroke();
         ctx.font = `bold ${Math.floor(W * 0.063)}px Arial`;
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(menuButtons[key].label, W / 2, r.y + r.h * 0.65);
+        ctx.fillText(t(key), W / 2, r.y + r.h * 0.65);
+    });
+
+    // Language button (top corner)
+    const lb = getLangButtonRect();
+    ctx.fillStyle = '#224466';
+    ctx.beginPath();
+    ctx.roundRect(lb.x, lb.y, lb.w, lb.h, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#66aaff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = `bold ${Math.floor(W * 0.038)}px Arial`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(t('language'), lb.x + lb.w / 2, lb.y + lb.h * 0.66);
+
+    if (langMenuOpen) drawLangMenu();
+}
+
+function getLangButtonRect() {
+    return { x: W * 0.03, y: H * 0.015, w: W * 0.28, h: H * 0.06 };
+}
+
+const LANG_OPTIONS = [{ code: 'en', label: 'English' }, { code: 'he', label: 'עברית' }];
+
+function getLangOptionRect(i) {
+    const w = W * 0.6, h = H * 0.08;
+    return { x: (W - w) / 2, y: H * 0.38 + i * (h + H * 0.03), w, h };
+}
+
+function drawLangMenu() {
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.floor(W * 0.07)}px Arial`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(t('language'), W / 2, H * 0.33);
+    LANG_OPTIONS.forEach((o, i) => {
+        const r = getLangOptionRect(i);
+        const active = o.code === lang;
+        ctx.fillStyle = active ? '#00884a' : '#440088';
+        ctx.beginPath();
+        ctx.roundRect(r.x, r.y, r.w, r.h, 12);
+        ctx.fill();
+        ctx.strokeStyle = active ? '#00ff88' : '#ffffff44'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = `bold ${Math.floor(W * 0.06)}px Arial`;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText((active ? '✓ ' : '') + o.label, W / 2, r.y + r.h * 0.65);
     });
 }
 
@@ -602,7 +773,7 @@ function drawMenuLeaderboard() {
     ctx.font = `bold ${Math.floor(W * 0.08)}px Arial`;
     ctx.fillStyle = '#ffdd00';
     ctx.shadowColor = '#ff00ff'; ctx.shadowBlur = 10;
-    ctx.fillText('🏆 טבלת שיאים', W / 2, H * 0.1);
+    ctx.fillText(t('leaderboard'), W / 2, H * 0.1);
     ctx.shadowBlur = 0;
 
     const panelW = W * 0.82, panelH = H * 0.62;
@@ -626,7 +797,7 @@ function drawMenuLeaderboard() {
     if (lb.length === 0) {
         ctx.font = `${Math.floor(W * 0.05)}px Arial`;
         ctx.fillStyle = '#aaaaaa';
-        ctx.fillText('אין שיאים עדיין', W / 2, panelY + panelH * 0.5);
+        ctx.fillText(t('noScores'), W / 2, panelY + panelH * 0.5);
     }
 
     // Back button
@@ -639,7 +810,109 @@ function drawMenuLeaderboard() {
     ctx.strokeStyle = '#ffffff44'; ctx.lineWidth = 2; ctx.stroke();
     ctx.font = `bold ${Math.floor(W * 0.063)}px Arial`;
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('◀ חזרה', W / 2, backY + br.h * 0.65);
+    ctx.fillText(t('back'), W / 2, backY + br.h * 0.65);
+}
+
+function drawCoinCounter() {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.floor(W * 0.055)}px Arial`;
+    ctx.fillStyle = '#ffdd00';
+    ctx.fillText(t('coins', coins), W / 2, H * 0.075);
+    ctx.restore();
+}
+
+// ---- SKIN SHOP ----
+let shopMessage = '';
+let shopMessageTimer = 0;
+
+function getSkinCardRect(i) {
+    const cols = 2;
+    const gap = W * 0.04;
+    const areaW = W * 0.86;
+    const cw = (areaW - gap) / cols;
+    const ch = H * 0.19;
+    const x0 = (W - areaW) / 2;
+    const y0 = H * 0.14;
+    const col = i % cols, row = Math.floor(i / cols);
+    return { x: x0 + col * (cw + gap), y: y0 + row * (ch + H * 0.02), w: cw, h: ch };
+}
+
+function getShopBackRect() {
+    const r = getMenuButtonRect(0);
+    return { x: r.x, y: H * 0.88, w: r.w, h: H * 0.09 };
+}
+
+function drawSkinShop() {
+    drawBackground();
+    ctx.textAlign = 'center';
+    drawCoinCounter();
+
+    ctx.font = `bold ${Math.floor(W * 0.06)}px Arial`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(t('shopTitle', SKIN_PRICE), W / 2, H * 0.125);
+
+    SKINS.forEach((s, i) => {
+        const r = getSkinCardRect(i);
+        const owned = ownedSkins.includes(i);
+        const selected = i === selectedSkin;
+        ctx.fillStyle = selected ? 'rgba(0,160,80,0.45)' : 'rgba(80,0,160,0.5)';
+        ctx.strokeStyle = selected ? '#00ff88' : '#aa44ff';
+        ctx.lineWidth = selected ? 3 : 2;
+        ctx.beginPath();
+        ctx.roundRect(r.x, r.y, r.w, r.h, 12);
+        ctx.fill(); ctx.stroke();
+
+        // Wizard + fireball preview
+        const wr = Math.min(r.h * 0.16, r.w * 0.14);
+        drawWizard(r.x + r.w * 0.35, r.y + r.h * 0.45, wr, s);
+        drawFireball({ x: r.x + r.w * 0.72, y: r.y + r.h * 0.38, r: wr * 0.4 }, s);
+
+        ctx.textAlign = 'center';
+        ctx.font = `bold ${Math.floor(W * 0.04)}px Arial`;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(t('skinNames')[i], r.x + r.w / 2, r.y + r.h * 0.78);
+
+        ctx.font = `${Math.floor(W * 0.036)}px Arial`;
+        ctx.fillStyle = selected ? '#00ff88' : owned ? '#ddccff' : '#ffdd00';
+        ctx.fillText(selected ? t('selected') : owned ? t('tapToSelect') : `${SKIN_PRICE} 🪙`, r.x + r.w / 2, r.y + r.h * 0.94);
+    });
+
+    if (shopMessageTimer > 0) {
+        shopMessageTimer--;
+        ctx.font = `bold ${Math.floor(W * 0.05)}px Arial`;
+        ctx.fillStyle = '#ff6666';
+        ctx.fillText(shopMessage, W / 2, H * 0.83);
+    }
+
+    const b = getShopBackRect();
+    ctx.fillStyle = '#440088';
+    ctx.beginPath();
+    ctx.roundRect(b.x, b.y, b.w, b.h, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff44'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = `bold ${Math.floor(W * 0.063)}px Arial`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(t('back'), W / 2, b.y + b.h * 0.65);
+}
+
+function handleShopPoint(cx, cy) {
+    if (hitBtn(getShopBackRect(), cx, cy)) { gameState = 'menu'; return; }
+    for (let i = 0; i < SKINS.length; i++) {
+        if (!hitBtn(getSkinCardRect(i), cx, cy)) continue;
+        if (ownedSkins.includes(i)) {
+            selectedSkin = i;
+        } else if (coins >= SKIN_PRICE) {
+            coins -= SKIN_PRICE;
+            ownedSkins.push(i);
+            selectedSkin = i;
+        } else {
+            shopMessage = t('needMore', SKIN_PRICE - coins);
+            shopMessageTimer = 120;
+        }
+        saveSkinData();
+        return;
+    }
 }
 
 function handleMenuClick(e) {
@@ -657,6 +930,16 @@ function handleMenuTouch(touch) {
 }
 
 function handleMenuPoint(cx, cy) {
+    if (gameState === 'menu' && langMenuOpen) {
+        // Tap a language to switch; tap anywhere else to close
+        LANG_OPTIONS.forEach((o, i) => { if (hitBtn(getLangOptionRect(i), cx, cy)) setLanguage(o.code); });
+        langMenuOpen = false;
+        return;
+    }
+    if (gameState === 'menu' && hitBtn(getLangButtonRect(), cx, cy)) {
+        langMenuOpen = true;
+        return;
+    }
     if (gameState === 'menu') {
         const playR = getMenuButtonRect(0);
         const scoresR = getMenuButtonRect(1);
@@ -664,7 +947,11 @@ function handleMenuPoint(cx, cy) {
             restartGame();
         } else if (cx >= scoresR.x && cx <= scoresR.x + scoresR.w && cy >= scoresR.y && cy <= scoresR.y + scoresR.h) {
             gameState = 'menuScores';
+        } else if (hitBtn(getMenuButtonRect(2), cx, cy)) {
+            gameState = 'menuSkins';
         }
+    } else if (gameState === 'menuSkins') {
+        handleShopPoint(cx, cy);
     } else if (gameState === 'menuScores') {
         const br = getMenuButtonRect(0);
         const lb = loadLeaderboard();
@@ -684,10 +971,10 @@ function drawPause() {
     ctx.shadowColor = '#000'; ctx.shadowBlur = 8;
     ctx.fillStyle = '#ffffff';
     ctx.font = `bold ${Math.floor(W * 0.11)}px Arial`;
-    ctx.fillText('⏸ השהה', W / 2, H * 0.44);
+    ctx.fillText(t('paused'), W / 2, H * 0.44);
     ctx.fillStyle = '#ffdd00';
     ctx.font = `${Math.floor(W * 0.055)}px Arial`;
-    ctx.fillText('לחץ להמשיך', W / 2, H * 0.56);
+    ctx.fillText(t('tapToResume'), W / 2, H * 0.56);
     ctx.shadowBlur = 0;
 }
 
@@ -699,11 +986,17 @@ function drawGameOver() {
 
     ctx.font = `bold ${Math.floor(W * 0.1)}px Arial`;
     ctx.fillStyle = '#ff4444';
+    ctx.direction = 'ltr';
     ctx.fillText('💀 GAME OVER! 💀', W / 2, H * 0.12);
+    ctx.direction = 'inherit';
 
     ctx.font = `${Math.floor(W * 0.065)}px Arial`;
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(`ניקוד סופי: ${score}`, W / 2, H * 0.22);
+    ctx.fillText(t('finalScore', score), W / 2, H * 0.2);
+
+    ctx.font = `${Math.floor(W * 0.045)}px Arial`;
+    ctx.fillStyle = '#ffdd00';
+    ctx.fillText(t('coinsEarned', coinsThisGame, coins), W / 2, H * 0.26);
 
     // Leaderboard panel
     const panelW = W * 0.78;
@@ -730,7 +1023,7 @@ function drawGameOver() {
 
     ctx.font = `bold ${Math.floor(W * 0.062)}px Arial`;
     ctx.fillStyle = '#ffdd00';
-    ctx.fillText('🏆 טבלת שיאים', W / 2, panelY + panelH * 0.13);
+    ctx.fillText(t('leaderboard'), W / 2, panelY + panelH * 0.13);
 
     const lb = loadLeaderboard();
     const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
@@ -746,7 +1039,7 @@ function drawGameOver() {
     if (lb.length === 0) {
         ctx.font = `${Math.floor(W * 0.05)}px Arial`;
         ctx.fillStyle = '#aaaaaa';
-        ctx.fillText('אין שיאים עדיין', W / 2, panelY + panelH * 0.5);
+        ctx.fillText(t('noScores'), W / 2, panelY + panelH * 0.5);
     }
 
     // Two action buttons
@@ -782,7 +1075,7 @@ function drawGameOver() {
     ctx.strokeStyle = '#cc77ff';
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('🔄 נסה שוב', btnX1 + btnW / 2, btnY + btnH * 0.65);
+    ctx.fillText(t('retry'), btnX1 + btnW / 2, btnY + btnH * 0.65);
 
     roundBtn(btnX2, btnY, btnW, btnH);
     ctx.fillStyle = '#005599';
@@ -790,7 +1083,7 @@ function drawGameOver() {
     ctx.strokeStyle = '#44aaff';
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('🏠 תפריט', btnX2 + btnW / 2, btnY + btnH * 0.65);
+    ctx.fillText(t('menu'), btnX2 + btnW / 2, btnY + btnH * 0.65);
 
     gameOverBtns.retry = { x: btnX1, y: btnY, w: btnW, h: btnH };
     gameOverBtns.menu  = { x: btnX2, y: btnY, w: btnW, h: btnH };
@@ -807,7 +1100,7 @@ function loadLeaderboard() {
 
 function saveScore(s, name) {
     const lb = loadLeaderboard();
-    lb.push({ score: s, name: name || 'אנונימי' });
+    lb.push({ score: s, name: name || t('anonymous') });
     lb.sort((a, b) => b.score - a.score);
     lb.splice(5);
     localStorage.setItem('leaderboard', JSON.stringify(lb));
@@ -822,14 +1115,14 @@ function hitBtn(btn, x, y) {
 
 function showNameOverlay() {
     const overlay = document.getElementById('nameOverlay');
-    document.getElementById('nameScoreDisplay').textContent = `ניקוד: ${score}`;
+    document.getElementById('nameScoreDisplay').textContent = t('scoreLabel', score);
     document.getElementById('nameInput').value = '';
     overlay.style.display = 'flex';
     setTimeout(() => document.getElementById('nameInput').focus(), 100);
 }
 
 function submitName() {
-    const name = document.getElementById('nameInput').value.trim() || 'אנונימי';
+    const name = document.getElementById('nameInput').value.trim() || t('anonymous');
     saveScore(score, name);
     document.getElementById('nameOverlay').style.display = 'none';
     gameState = 'gameover';
@@ -853,6 +1146,8 @@ function restartGame() {
     monsters = []; fireballs = []; particles = [];
     spawnTimer = 0; spawnRate = 110; shootCooldown = 0; shootHeld = false; shootTouchId = null;
     nextLifeScore = 100; lifeGainTimer = 0;
+    coinsThisGame = 0; waveBreak = 0;
+    startWave(1);
     document.getElementById('health').textContent = '5';
     document.getElementById('score').textContent = '0';
 }
@@ -869,6 +1164,12 @@ function gameLoop() {
 
     if (gameState === 'menuScores') {
         drawMenuLeaderboard();
+        requestAnimationFrame(gameLoop);
+        return;
+    }
+
+    if (gameState === 'menuSkins') {
+        drawSkinShop();
         requestAnimationFrame(gameLoop);
         return;
     }
@@ -945,12 +1246,24 @@ function gameLoop() {
         });
 
         // Spawn monsters
-        spawnTimer++;
-        if (spawnTimer >= spawnRate && monsters.length < 10) {
-            spawnTimer = 0;
-            spawnRate = Math.max(70, 120 - score * 0.2);
-            spawnMonster();
-            if (score > 150 && monsters.length < 10 && Math.random() < 0.3) spawnMonster();
+        if (waveBreak > 0) {
+            waveBreak--;
+            if (waveBreak === 0) startWave(wave + 1);
+        } else if (waveSpawned < waveSize) {
+            spawnTimer++;
+            if (spawnTimer >= spawnRate && monsters.length < 10) {
+                spawnTimer = 0;
+                spawnMonster();
+                waveSpawned++;
+            }
+        } else if (monsters.length === 0) {
+            // Wave cleared -> +1 coin
+            coins++;
+            coinsThisGame++;
+            saveSkinData();
+            showBanner(t('waveDone', wave));
+            spawnParticles(player.x, player.y, '#ffdd00', 24);
+            waveBreak = 120;
         }
 
         // Move monsters — each personality takes a different path (like Pac-Man ghosts)
@@ -997,7 +1310,7 @@ function gameLoop() {
             for (let j = monsters.length - 1; j >= 0; j--) {
                 const m = monsters[j];
                 if (Math.hypot(f.x - m.x, f.y - m.y) < f.r + m.r) {
-                    spawnParticles(m.x, m.y, '#ff8800', 6);
+                    spawnParticles(m.x, m.y, skin().spark, 6);
                     fireballs.splice(i, 1);
                     m.health--;
                     if (m.health <= 0) {
@@ -1054,6 +1367,18 @@ function gameLoop() {
 
         drawJoystick();
         drawShootHint();
+
+        if (bannerTimer > 0) {
+            bannerTimer--;
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, bannerTimer / 30);
+            ctx.font = `bold ${Math.floor(W * 0.075)}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = '#00ddff'; ctx.shadowBlur = 16;
+            ctx.fillText(bannerText, W / 2, H * 0.18, W * 0.92);
+            ctx.restore();
+        }
 
         if (lifeGainTimer > 0) {
             lifeGainTimer--;
