@@ -91,6 +91,14 @@ const STR = {
         jsMonsterSpeed: '👾 מהירות מפלצות', jsStartWave: '🏁 שלב התחלה', jsGod: '🛡️ בלתי פגיע', yes: 'כן', no: 'לא', reset: '↺ איפוס',
         mergeCreate: '🧪 צור סקין!', mergeCreated: 'סקין חדש נוצר! הוא מחכה לך בחנות', mergePick: 'בחר 2 סקינים שונים',
         mergeMax: 'יש כבר 10 סקינים מחוברים, מחק אחד בחנות', del: 'מחק', deleted: 'הסקין נמחק',
+        modeTitle: 'בחר מצב משחק', modeNormal: '🧙 רגיל', modeNormalSub: 'המשחק הרגיל',
+        modeVs: '⚔️ אחד על אחד', modeVsSub: n => `2 שחקנים, חצי מסך לכל אחד. ראשון ל-${n} שלבים מנצח`,
+        modeSolo: '🏆 סולו', modeSoloSub: '10 קוסמים, 20 חיים. מי שנשאר אחרון מנצח',
+        player1: 'שחקן 1', player2: 'שחקן 2', vsWins: name => `${name} ניצח! 🏆`, vsDraw: 'תיקו!',
+        vsCoins: (name, n, dbl) => dbl ? `${name}: ${n} 🪙 ×2 = ${n * 2} 🪙` : `${name}: ${n} 🪙`,
+        soloWin: 'ניצחת! נשארת אחרון! 🏆', soloLose: place => `נפסלת! מקום ${place} מתוך 10`,
+        soloKills: n => `💀 הרגת ${n} קוסמים`, soloReward: n => `🪙 קיבלת ${n} נקודות`,
+        soloAlive: n => `🧙 ${n}/10`, again: '🔄 עוד פעם', you: 'אתה',
         record: '🏆 שיא!', enterName: 'הכנס את שמך:', namePlaceholder: 'שמך...', ok: 'אישור ✓',
         skinNames: ['קלאסי', 'קרח', 'יער', 'דרקון', 'זהב', 'צל'],
     },
@@ -113,6 +121,14 @@ const STR = {
         jsMonsterSpeed: '👾 Monster speed', jsStartWave: '🏁 Start wave', jsGod: '🛡️ Invincible', yes: 'Yes', no: 'No', reset: '↺ Reset',
         mergeCreate: '🧪 Create skin!', mergeCreated: 'New skin created! Find it in the shop', mergePick: 'Pick 2 different skins',
         mergeMax: 'Already 10 merged skins, delete one in the shop', del: 'Delete', deleted: 'Skin deleted',
+        modeTitle: 'Choose a mode', modeNormal: '🧙 Classic', modeNormalSub: 'The regular game',
+        modeVs: '⚔️ 1 vs 1', modeVsSub: n => `2 players, half a screen each. First to ${n} waves wins`,
+        modeSolo: '🏆 Solo', modeSoloSub: '10 wizards, 20 lives. Last one standing wins',
+        player1: 'Player 1', player2: 'Player 2', vsWins: name => `${name} wins! 🏆`, vsDraw: 'Draw!',
+        vsCoins: (name, n, dbl) => dbl ? `${name}: ${n} 🪙 ×2 = ${n * 2} 🪙` : `${name}: ${n} 🪙`,
+        soloWin: 'You win! Last one standing! 🏆', soloLose: place => `Knocked out! Place ${place} of 10`,
+        soloKills: n => `💀 You beat ${n} wizards`, soloReward: n => `🪙 You got ${n} points`,
+        soloAlive: n => `🧙 ${n}/10`, again: '🔄 Again', you: 'You',
         record: '🏆 High score!', enterName: 'Enter your name:', namePlaceholder: 'Your name...', ok: 'OK ✓',
         skinNames: ['Classic', 'Ice', 'Forest', 'Dragon', 'Gold', 'Shadow'],
     }
@@ -144,7 +160,7 @@ applyLanguage();
 // ---- GAME STATE ----
 let gameState = 'menu';
 // Screens that are driven by taps on buttons (not gameplay)
-const MENU_STATES = new Set(['menu', 'menuScores', 'menuSkins', 'menuJoker', 'jokerCode', 'jokerSettings', 'skinMerge']);
+const MENU_STATES = new Set(['menu', 'menuScores', 'menuSkins', 'menuJoker', 'jokerCode', 'jokerSettings', 'skinMerge', 'modeSelect', 'modeResult']);
 let gamePaused = false;
 let score = 0;
 let frameCount = 0;
@@ -306,6 +322,7 @@ const joystick = {
 // ---- TOUCH CONTROLS ----
 canvas.addEventListener('touchstart', (e) => {
     e.preventDefault();
+    if (gameState === 'versus' || gameState === 'solo') { mpTouchStart(e); return; }
     if (gameState === 'gameover') {
         const rect = canvas.getBoundingClientRect();
         const t0 = e.changedTouches[0];
@@ -339,6 +356,7 @@ canvas.addEventListener('touchstart', (e) => {
 
 canvas.addEventListener('touchmove', (e) => {
     e.preventDefault();
+    if (gameState === 'versus' || gameState === 'solo') { mpTouchMove(e); return; }
     for (const touch of e.changedTouches) {
         if (touch.identifier === joystick.touchId) {
             const rect = canvas.getBoundingClientRect();
@@ -350,6 +368,7 @@ canvas.addEventListener('touchmove', (e) => {
 
 canvas.addEventListener('touchend', (e) => {
     e.preventDefault();
+    if (gameState === 'versus' || gameState === 'solo') { mpTouchEnd(e); return; }
     for (const touch of e.changedTouches) {
         if (touch.identifier === joystick.touchId) {
             const duration = Date.now() - touchStartTime;
@@ -380,9 +399,16 @@ document.addEventListener('keydown', e => {
     if (e.key === ' ') e.preventDefault();
     // 'א' quits the current game and keeps everything earned so far
     if (e.key === 'א' && gameState === 'playing') endGame();
+    // Leave a 1v1 / solo match
+    if ((e.key === 'Escape' || e.key === 'א') && (gameState === 'versus' || gameState === 'solo')) mpQuit();
 });
 document.addEventListener('keyup', e => keys[e.key] = false);
 canvas.addEventListener('click', (e) => {
+    if (gameState === 'versus' || gameState === 'solo') {
+        const rect = canvas.getBoundingClientRect();
+        if (hitBtn(mpExitRect(), e.clientX - rect.left, e.clientY - rect.top)) mpQuit();
+        return;
+    }
     if (gameState === 'gameover') {
         const rect = canvas.getBoundingClientRect();
         const cx = e.clientX - rect.left;
@@ -1615,6 +1641,8 @@ function handleMenuPoint(cx, cy) {
         handleJokerSettingsPoint(cx, cy);
         return;
     }
+    if (gameState === 'modeSelect') { handleModeSelectPoint(cx, cy); return; }
+    if (gameState === 'modeResult') { handleModeResultPoint(cx, cy); return; }
     if (gameState === 'skinMerge') {
         handleSkinMergePoint(cx, cy);
         return;
@@ -1623,7 +1651,7 @@ function handleMenuPoint(cx, cy) {
         const playR = getMenuButtonRect(0);
         const scoresR = getMenuButtonRect(1);
         if (cx >= playR.x && cx <= playR.x + playR.w && cy >= playR.y && cy <= playR.y + playR.h) {
-            restartGame();
+            gameState = 'modeSelect'; // choose regular, 1v1 or solo
         } else if (cx >= scoresR.x && cx <= scoresR.x + scoresR.w && cy >= scoresR.y && cy <= scoresR.y + scoresR.h) {
             gameState = 'menuScores';
         } else if (hitBtn(getMenuButtonRect(2), cx, cy)) {
@@ -1840,6 +1868,708 @@ function restartGame() {
     document.getElementById('score').textContent = '0';
 }
 
+// =====================================================================
+// ---- GAME MODES: 1v1 (split screen) and SOLO (battle of 10 wizards) ----
+// These run on their own small engine so the regular game is untouched.
+// =====================================================================
+const VS_WIN_WAVES = 5;   // 1v1: first to clear this many waves wins
+const SOLO_WIZARDS = 10;
+const SOLO_LIVES = 20;
+
+let mp = null;            // the current 1v1 / solo match
+let modeResult = null;    // what the result screen shows
+
+function mpWizard(x, y, skinObj, opts = {}) {
+    return Object.assign({
+        x, y, r: 22, speed: 3.2, health: 5, maxHealth: 5, invincible: 0,
+        dx: 0, dy: 0, cooldown: 0, skin: skinObj, alive: true, kills: 0, coins: 0,
+        shots: 1, size: 9, fireCd: 15, god: false, ai: false, wantShoot: false,
+        joy: { active: false, id: null, baseX: 0, baseY: 0, x: 0, y: 0 }, shootId: null, shootHeld: false,
+        aiDir: 1, aiTimer: 0, target: null, name: '',
+    }, opts);
+}
+
+function mpArena(w, h) {
+    return {
+        w, h, monsters: [], fireballs: [], particles: [], wizards: [],
+        wave: 1, waveSize: 0, waveSpawned: 0, spawnTimer: 0, spawnRate: 110, waveBreak: 0,
+        wavesCleared: 0, bannerText: '', bannerTimer: 0,
+    };
+}
+
+function mpBanner(A, text) { A.bannerText = text; A.bannerTimer = 110; }
+
+function mpStartWave(A, n) {
+    A.wave = n;
+    A.waveSize = Math.min(4 + n * 2, 24);
+    A.waveSpawned = 0;
+    A.spawnTimer = 0;
+    A.spawnRate = Math.max(45, 110 - n * 8);
+    mpBanner(A, t('wave', n));
+}
+
+function mpMakeMonster(x, y, lvl) {
+    return {
+        x, y, r: 18 + lvl * 2.5, speed: 0.7 + lvl * 0.28,
+        health: lvl * 2 + 6, maxHealth: lvl * 2 + 6, lvl,
+        wobble: Math.random() * Math.PI * 2, color: `hsl(${120 + lvl * 20}, 80%, 45%)`,
+        personality: Math.floor(Math.random() * 4),
+    };
+}
+
+function mpSpawnAtEdge(A, lvl) {
+    const side = Math.floor(Math.random() * 4);
+    let x, y;
+    if (side === 0)      { x = Math.random() * A.w; y = -35; }
+    else if (side === 1) { x = A.w + 35; y = Math.random() * A.h; }
+    else if (side === 2) { x = Math.random() * A.w; y = A.h + 35; }
+    else                 { x = -35; y = Math.random() * A.h; }
+    A.monsters.push(mpMakeMonster(x, y, lvl));
+}
+
+function mpParticles(A, x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = 1.5 + Math.random() * 3;
+        A.particles.push({ x, y, dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed,
+            r: 3 + Math.random() * 4, life: 25 + Math.random() * 20, maxLife: 45, color });
+    }
+}
+
+function mpEnemiesOf(A, wz) {
+    const others = mp.mode === 'solo' ? A.wizards.filter(o => o !== wz && o.alive) : [];
+    return A.monsters.concat(others);
+}
+
+function mpNearest(list, x, y) {
+    let best = null, bestD = Infinity;
+    for (const o of list) {
+        const d = Math.hypot(o.x - x, o.y - y);
+        if (d < bestD) { bestD = d; best = o; }
+    }
+    return best ? { obj: best, d: bestD } : null;
+}
+
+function mpShoot(A, wz, angle) {
+    const n = wz.shots;
+    const fan = Math.min(1.6, 0.2 * (n - 1));
+    for (let k = 0; k < n; k++) {
+        const off = n === 1 ? 0 : -fan / 2 + (fan * k) / (n - 1);
+        A.fireballs.push({ x: wz.x, y: wz.y, dx: Math.cos(angle + off) * 7.5, dy: Math.sin(angle + off) * 7.5,
+            r: wz.size, life: 110, owner: wz });
+    }
+}
+
+function mpAliveCount() {
+    return mp.A.wizards.filter(w => w.alive).length;
+}
+
+// by = the wizard whose fireball hit (null = a monster)
+function mpHurtWizard(A, wz, by) {
+    if (!wz.alive || wz.god || wz.invincible > 0) return;
+    wz.health--;
+    wz.invincible = by ? 25 : 65;
+    mpParticles(A, wz.x, wz.y, '#ff4444', 6);
+    if (wz.health > 0) return;
+    wz.health = 0;
+    wz.alive = false;
+    mpParticles(A, wz.x, wz.y, wz.skin.spark, 30);
+    if (by && by !== wz) by.kills++;
+    if (mp.mode === 'solo' && wz === mp.me) mp.myPlace = mpAliveCount() + 1;
+}
+
+// ---- Computer wizards (solo) ----
+function mpAiThink(A, wz) {
+    const enemies = mpEnemiesOf(A, wz);
+    const targetGone = !wz.target || (wz.target.alive === false) || (wz.target.lvl && !A.monsters.includes(wz.target));
+    wz.aiTimer--;
+    if (wz.aiTimer <= 0 || targetGone) {
+        wz.aiDir = Math.random() < 0.5 ? -1 : 1;
+        wz.aiTimer = 60 + Math.random() * 90;
+        const n = mpNearest(enemies, wz.x, wz.y);
+        wz.target = n ? n.obj : null;
+    }
+    let mx = 0, my = 0;
+    const tgt = wz.target;
+    if (tgt) {
+        const dx = tgt.x - wz.x, dy = tgt.y - wz.y, d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d, uy = dy / d;
+        if (d > 230)      { mx = ux; my = uy; }                       // get closer
+        else if (d < 130) { mx = -ux; my = -uy; }                     // back off
+        else              { mx = -uy * wz.aiDir; my = ux * wz.aiDir; } // circle around
+        if (wz.cooldown <= 0 && d < 340) {
+            mpShoot(A, wz, Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.35);
+            wz.cooldown = 30 + Math.random() * 30;
+        }
+    } else {
+        mx = Math.cos(wz.aiTimer * 0.05); my = Math.sin(wz.aiTimer * 0.05);
+    }
+    // Step away from monsters that get too close
+    for (const m of A.monsters) {
+        const d = Math.hypot(wz.x - m.x, wz.y - m.y);
+        if (d < 85 && d > 0) { mx += (wz.x - m.x) / d * 1.5; my += (wz.y - m.y) / d * 1.5; }
+    }
+    // Stay away from the walls
+    if (wz.x < 60) mx += 1; if (wz.x > A.w - 60) mx -= 1;
+    if (wz.y < 60) my += 1; if (wz.y > A.h - 60) my -= 1;
+    const len = Math.hypot(mx, my);
+    wz.dx = len > 0.01 ? (mx / len) * wz.speed : 0;
+    wz.dy = len > 0.01 ? (my / len) * wz.speed : 0;
+}
+
+// ---- Human input (touch joystick or keyboard) ----
+const MP_KEYS = {
+    solo: { left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'], fire: [' '] },
+    p1:   { left: ['a'], right: ['d'], up: ['w'], down: ['s'], fire: [' '] },
+    p2:   { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], fire: ['Enter'] },
+};
+
+function mpHumanInput(wz, keySet, flip) {
+    let dx = 0, dy = 0;
+    if (wz.joy.active) {
+        const jx = wz.joy.x - wz.joy.baseX, jy = wz.joy.y - wz.joy.baseY, d = Math.hypot(jx, jy);
+        if (d > 8) { dx = jx / d; dy = jy / d; }
+    } else {
+        const down = list => list.some(k => keys[k]);
+        if (down(keySet.left)) dx = -1;
+        if (down(keySet.right)) dx = 1;
+        if (down(keySet.up)) dy = -1;
+        if (down(keySet.down)) dy = 1;
+        if (flip) { dx = -dx; dy = -dy; } // the top half is drawn upside down
+    }
+    wz.dx = dx * wz.speed;
+    wz.dy = dy * wz.speed;
+    wz.wantShoot = wz.shootHeld || keySet.fire.some(k => keys[k]);
+}
+
+// ---- One step of a world: wizards, monsters, fireballs, hits ----
+function mpUpdateArena(A) {
+    for (const wz of A.wizards) {
+        if (!wz.alive) continue;
+        if (wz.ai) mpAiThink(A, wz);
+        wz.x = Math.max(wz.r, Math.min(A.w - wz.r, wz.x + wz.dx));
+        wz.y = Math.max(wz.r, Math.min(A.h - wz.r, wz.y + wz.dy));
+        if (wz.cooldown > 0) wz.cooldown--;
+        if (wz.invincible > 0) wz.invincible--;
+        if (!wz.ai && wz.wantShoot && wz.cooldown <= 0) {
+            const n = mpNearest(mpEnemiesOf(A, wz), wz.x, wz.y);
+            let angle = null;
+            if (n) angle = Math.atan2(n.obj.y - wz.y, n.obj.x - wz.x);
+            else if (Math.hypot(wz.dx, wz.dy) > 0.1) angle = Math.atan2(wz.dy, wz.dx);
+            if (angle !== null) { mpShoot(A, wz, angle); wz.cooldown = wz.fireCd; }
+        }
+    }
+
+    A.fireballs = A.fireballs.filter(f => {
+        f.x += f.dx; f.y += f.dy; f.life--;
+        return f.life > 0 && f.x > -30 && f.x < A.w + 30 && f.y > -30 && f.y < A.h + 30;
+    });
+
+    // Monsters chase the nearest wizard (each with its own path, like in the regular game)
+    const alive = A.wizards.filter(w => w.alive);
+    for (const m of A.monsters) {
+        const n = mpNearest(alive, m.x, m.y);
+        if (!n) continue;
+        const p = n.obj;
+        let tx = p.x, ty = p.y;
+        if (m.personality === 1) {
+            const len = Math.hypot(p.dx, p.dy);
+            if (len > 0.1) { tx = p.x + (p.dx / len) * 100; ty = p.y + (p.dy / len) * 100; }
+        } else if (m.personality === 2 || m.personality === 3) {
+            const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy);
+            const side = m.personality === 2 ? 1 : -1;
+            if (d > 0.1) { tx = p.x + side * (dy / d) * 90; ty = p.y - side * (dx / d) * 90; }
+        }
+        const angle = Math.atan2(ty - m.y, tx - m.x);
+        m.x += Math.cos(angle) * m.speed;
+        m.y += Math.sin(angle) * m.speed;
+    }
+
+    // Fireball hits: monsters first, then (solo only) other wizards
+    for (let i = A.fireballs.length - 1; i >= 0; i--) {
+        const f = A.fireballs[i];
+        let hit = false;
+        for (let j = A.monsters.length - 1; j >= 0; j--) {
+            const m = A.monsters[j];
+            if (Math.hypot(f.x - m.x, f.y - m.y) >= f.r + m.r) continue;
+            mpParticles(A, m.x, m.y, f.owner.skin.spark, 6);
+            m.health--;
+            if (m.health <= 0) {
+                mpParticles(A, m.x, m.y, '#00ff88', 12);
+                A.monsters.splice(j, 1);
+            }
+            hit = true;
+            break;
+        }
+        if (!hit && mp.mode === 'solo') {
+            for (const wz of A.wizards) {
+                if (!wz.alive || wz === f.owner) continue;
+                if (Math.hypot(f.x - wz.x, f.y - wz.y) >= f.r + wz.r) continue;
+                mpHurtWizard(A, wz, f.owner);
+                hit = true;
+                break;
+            }
+        }
+        if (hit) A.fireballs.splice(i, 1);
+    }
+
+    // Monsters touching wizards
+    for (const wz of A.wizards) {
+        if (!wz.alive) continue;
+        for (const m of A.monsters) {
+            if (Math.hypot(wz.x - m.x, wz.y - m.y) < wz.r + m.r - 5) { mpHurtWizard(A, wz, null); break; }
+        }
+    }
+
+    A.particles = A.particles.filter(p => {
+        p.x += p.dx; p.y += p.dy; p.dx *= 0.92; p.dy *= 0.92; p.life--;
+        return p.life > 0;
+    });
+    if (A.bannerTimer > 0) A.bannerTimer--;
+}
+
+// ---- 1v1 waves: each player has their own waves; clearing one = +1 coin ----
+function mpUpdateWaves(A, wz) {
+    if (!wz.alive) return;
+    if (A.waveBreak > 0) {
+        A.waveBreak--;
+        if (A.waveBreak === 0) mpStartWave(A, A.wave + 1);
+    } else if (A.waveSpawned < A.waveSize) {
+        A.spawnTimer++;
+        if (A.spawnTimer >= A.spawnRate && A.monsters.length < 10) {
+            A.spawnTimer = 0;
+            mpSpawnAtEdge(A, Math.min(A.wave, 6));
+            A.waveSpawned++;
+        }
+    } else if (A.monsters.length === 0) {
+        wz.coins++;
+        A.wavesCleared++;
+        mpBanner(A, t('waveDone', A.wave));
+        mpParticles(A, wz.x, wz.y, '#ffdd00', 24);
+        A.waveBreak = 120;
+    }
+}
+
+// ---- START ----
+function startVersus() {
+    const hh = Math.floor(H / 2);
+    const A1 = mpArena(W, hh), A2 = mpArena(W, hh);
+    const p1 = mpWizard(W / 2, hh / 2, skin(), { name: t('player1') });
+    const p2 = mpWizard(W / 2, hh / 2, SKINS[selectedSkin === 0 ? 1 : 0], { name: t('player2') });
+    A1.wizards.push(p1); A2.wizards.push(p2);
+    mpStartWave(A1, 1); mpStartWave(A2, 1);
+    mp = { mode: 'versus', arenas: [A1, A2], players: [p1, p2], over: false, endTimer: 0 };
+    gameState = 'versus';
+}
+
+function startSolo() {
+    const A = mpArena(Math.round(W * 2.6), Math.round(H * 2));
+    let me = null;
+    for (let i = 0; i < SOLO_WIZARDS; i++) {
+        const ang = (i / SOLO_WIZARDS) * Math.PI * 2 + Math.PI / 2;
+        const x = A.w / 2 + Math.cos(ang) * A.w * 0.38, y = A.h / 2 + Math.sin(ang) * A.h * 0.38;
+        if (i === 0) {
+            // You (Joker settings apply to you, but solo always gives 20 lives)
+            me = mpWizard(x, y, skin(), {
+                health: SOLO_LIVES, maxHealth: SOLO_LIVES, speed: js('speed') * 1.07, shots: js('shots'),
+                size: FIREBALL_SIZES[js('size') - 1], fireCd: FIRE_COOLDOWNS[js('fireRate') - 1], god: !!js('god'),
+            });
+            A.wizards.push(me);
+        } else {
+            const s = SKINS[Math.floor(Math.random() * SKINS.length)];
+            A.wizards.push(mpWizard(x, y, s, { health: SOLO_LIVES, maxHealth: SOLO_LIVES, speed: 2.4, ai: true,
+                cooldown: 60 + Math.random() * 60, aiTimer: Math.random() * 60 }));
+        }
+    }
+    mp = { mode: 'solo', arenas: [A], A, me, over: false, endTimer: 0, frames: 0, spawnTimer: 0, myPlace: 0 };
+    mpBanner(A, t('modeSolo'));
+    gameState = 'solo';
+}
+
+function mpQuit() {
+    mp = null;
+    gameState = 'menu';
+}
+
+// ---- TICK ----
+function tickVersus() {
+    const [A1, A2] = mp.arenas, [p1, p2] = mp.players;
+    if (!mp.over) {
+        mpHumanInput(p1, MP_KEYS.p1, false);
+        mpHumanInput(p2, MP_KEYS.p2, true);
+    } else { p1.dx = p1.dy = p2.dx = p2.dy = 0; p1.wantShoot = p2.wantShoot = false; }
+    for (let k = 0; k < 2; k++) {
+        mpUpdateArena(mp.arenas[k]);
+        if (!mp.over) mpUpdateWaves(mp.arenas[k], mp.players[k]);
+    }
+    if (mp.over) {
+        if (--mp.endTimer <= 0) finishVersus();
+        return;
+    }
+    // Who won? First to clear the waves, or the one still alive
+    let winner;
+    if (A1.wavesCleared >= VS_WIN_WAVES) winner = p1;
+    else if (A2.wavesCleared >= VS_WIN_WAVES) winner = p2;
+    else if (!p1.alive && !p2.alive) winner = 'draw';
+    else if (!p1.alive) winner = p2;
+    else if (!p2.alive) winner = p1;
+    if (winner) { mp.over = true; mp.winner = winner; mp.endTimer = 70; }
+}
+
+function finishVersus() {
+    const lines = [];
+    let total = 0;
+    for (const p of mp.players) {
+        const dbl = p === mp.winner;
+        const got = dbl ? p.coins * 2 : p.coins;
+        total += got;
+        lines.push(t('vsCoins', p.name, p.coins, dbl));
+    }
+    coins += total;
+    saveSkinData();
+    modeResult = {
+        mode: 'versus', win: mp.winner !== 'draw',
+        title: mp.winner === 'draw' ? t('vsDraw') : t('vsWins', mp.winner.name),
+        lines,
+    };
+    mp = null;
+    gameState = 'modeResult';
+}
+
+function tickSolo() {
+    const A = mp.A, me = mp.me;
+    mp.frames++;
+    if (me.alive && !mp.over) mpHumanInput(me, MP_KEYS.solo, false);
+    else { me.dx = me.dy = 0; me.wantShoot = false; }
+
+    // Monsters keep appearing around the map, getting stronger over time
+    mp.spawnTimer++;
+    if (mp.spawnTimer >= 80 && A.monsters.length < 12) {
+        mp.spawnTimer = 0;
+        const maxLvl = Math.min(6, 1 + Math.floor(mp.frames / 1800));
+        for (let tries = 0; tries < 10; tries++) {
+            const x = 40 + Math.random() * (A.w - 80), y = 40 + Math.random() * (A.h - 80);
+            if (A.wizards.every(w => !w.alive || Math.hypot(w.x - x, w.y - y) > 260)) {
+                A.monsters.push(mpMakeMonster(x, y, 1 + Math.floor(Math.random() * maxLvl)));
+                break;
+            }
+        }
+    }
+
+    mpUpdateArena(A);
+    document.getElementById('health').textContent = me.health;
+
+    if (mp.over) {
+        if (--mp.endTimer <= 0) finishSolo();
+        return;
+    }
+    if (!me.alive) { mp.over = true; mp.won = false; mp.endTimer = 90; }
+    else if (mpAliveCount() === 1) { mp.over = true; mp.won = true; mp.myPlace = 1; mp.endTimer = 90; }
+}
+
+function finishSolo() {
+    const me = mp.me;
+    const reward = me.kills + (mp.won ? 5 : 0);   // 1 point per wizard you beat, +5 for winning
+    coins += reward;
+    saveSkinData();
+    modeResult = {
+        mode: 'solo', win: mp.won,
+        title: mp.won ? t('soloWin') : t('soloLose', mp.myPlace),
+        lines: [t('soloKills', me.kills), t('soloReward', reward)],
+    };
+    mp = null;
+    gameState = 'modeResult';
+}
+
+// ---- TOUCH (each player has a joystick + fire finger in their own area) ----
+function mpExitRect() {
+    return mp && mp.mode === 'versus'
+        ? { x: W - 44, y: H / 2 - 18, w: 36, h: 36 }
+        : { x: W - 44, y: 8, w: 36, h: 36 };
+}
+
+// Screen point -> which player it belongs to, in that player's own (possibly upside-down) coordinates
+function mpToLocal(wz, sx, sy) {
+    if (mp.mode === 'solo') return { x: sx, y: sy };
+    return wz === mp.players[1] ? { x: W - sx, y: H / 2 - sy } : { x: sx, y: sy - H / 2 };
+}
+function mpPlayerAt(sx, sy) {
+    if (mp.mode === 'solo') return mp.me;
+    return sy < H / 2 ? mp.players[1] : mp.players[0];
+}
+
+function mpTouchStart(e) {
+    const rect = canvas.getBoundingClientRect();
+    for (const touch of e.changedTouches) {
+        const sx = touch.clientX - rect.left, sy = touch.clientY - rect.top;
+        if (hitBtn(mpExitRect(), sx, sy)) { mpQuit(); return; }
+        const wz = mpPlayerAt(sx, sy);
+        const p = mpToLocal(wz, sx, sy);
+        if (!wz.joy.active) {
+            wz.joy = { active: true, id: touch.identifier, baseX: p.x, baseY: p.y, x: p.x, y: p.y };
+        } else if (wz.shootId === null) {
+            wz.shootId = touch.identifier;
+            wz.shootHeld = true;
+        }
+    }
+}
+function mpAllHumans() {
+    return mp.mode === 'solo' ? [mp.me] : mp.players;
+}
+function mpTouchMove(e) {
+    const rect = canvas.getBoundingClientRect();
+    for (const touch of e.changedTouches) {
+        for (const wz of mpAllHumans()) {
+            if (wz.joy.id !== touch.identifier) continue;
+            const p = mpToLocal(wz, touch.clientX - rect.left, touch.clientY - rect.top);
+            wz.joy.x = p.x; wz.joy.y = p.y;
+        }
+    }
+}
+function mpTouchEnd(e) {
+    for (const touch of e.changedTouches) {
+        for (const wz of mpAllHumans()) {
+            if (wz.joy.id === touch.identifier) wz.joy = { active: false, id: null, baseX: 0, baseY: 0, x: 0, y: 0 };
+            if (wz.shootId === touch.identifier) { wz.shootId = null; wz.shootHeld = false; }
+        }
+    }
+}
+
+// ---- DRAWING ----
+function mpDrawWorld(A, camX, camY, vw, vh) {
+    ctx.fillStyle = '#0d0020';
+    ctx.fillRect(0, 0, vw, vh);
+    ctx.strokeStyle = 'rgba(100, 50, 160, 0.18)';
+    ctx.lineWidth = 1;
+    for (let x = -((camX % 55) + 55) % 55; x < vw; x += 55) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, vh); ctx.stroke(); }
+    for (let y = -((camY % 55) + 55) % 55; y < vh; y += 55) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(vw, y); ctx.stroke(); }
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+    ctx.strokeStyle = '#8800ff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, A.w - 4, A.h - 4);
+
+    for (const p of A.particles) {
+        const alpha = p.life / p.maxLife;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * alpha, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const f of A.fireballs) drawFireball(f, f.owner.skin);
+    for (const m of A.monsters) drawMonster(m);
+    for (const wz of A.wizards) {
+        if (!wz.alive) continue;
+        if (wz.invincible > 0 && Math.floor(wz.invincible / 6) % 2 === 1) continue;
+        drawWizard(wz.x, wz.y, wz.r, wz.skin);
+        if (mp.mode === 'solo') {
+            // Health bar above each wizard
+            const bw = 40, by = wz.y - wz.r * 2.25;
+            ctx.fillStyle = '#660000';
+            ctx.fillRect(wz.x - bw / 2, by, bw, 5);
+            ctx.fillStyle = wz === mp.me ? '#00ddff' : '#00ff44';
+            ctx.fillRect(wz.x - bw / 2, by, bw * (wz.health / wz.maxHealth), 5);
+            if (wz === mp.me) {
+                ctx.font = `bold ${Math.floor(W * 0.035)}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#00ddff';
+                ctx.fillText(`▼ ${t('you')}`, wz.x, by - 5);
+            }
+        }
+    }
+    ctx.restore();
+}
+
+function mpDrawJoystick(wz) {
+    if (!wz.joy.active) return;
+    const j = wz.joy, R = 50;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(j.baseX, j.baseY, R, 0, Math.PI * 2); ctx.stroke();
+    const dx = j.x - j.baseX, dy = j.y - j.baseY;
+    const d = Math.min(Math.hypot(dx, dy), R), a = Math.atan2(dy, dx);
+    ctx.fillStyle = 'rgba(200,150,255,0.45)';
+    ctx.beginPath(); ctx.arc(j.baseX + Math.cos(a) * d, j.baseY + Math.sin(a) * d, R * 0.42, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+}
+
+function mpDrawFireHint(wz, vw, vh) {
+    const bx = vw - 52, by = vh - 52, br = 34;
+    ctx.save();
+    ctx.globalAlpha = wz.shootHeld ? 0.75 : 0.28;
+    ctx.fillStyle = '#ff6600';
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffdd00'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.globalAlpha = wz.shootHeld ? 1 : 0.55;
+    ctx.font = `${Math.floor(br * 0.9)}px Arial`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🔥', bx, by);
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+}
+
+function mpDrawBanner(A, vw, y) {
+    if (A.bannerTimer <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, A.bannerTimer / 30);
+    ctx.font = `bold ${Math.floor(W * 0.06)}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#00ddff'; ctx.shadowBlur = 14;
+    ctx.fillText(A.bannerText, vw / 2, y, vw * 0.92);
+    ctx.restore();
+}
+
+function mpDrawExit() {
+    const r = mpExitRect();
+    ctx.save();
+    ctx.fillStyle = 'rgba(120,0,40,0.8)';
+    ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 8); ctx.fill();
+    ctx.strokeStyle = '#ff6688'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = `bold ${Math.floor(r.h * 0.6)}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('✕', r.x + r.w / 2, r.y + r.h * 0.7);
+    ctx.restore();
+}
+
+function drawVersus() {
+    const hh = H / 2;
+    mp.arenas.forEach((A, k) => {
+        const wz = mp.players[k], top = k === 1;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, top ? 0 : hh, W, hh); ctx.clip();
+        // The top player's half is upside down so two players can sit face to face
+        if (top) { ctx.translate(W, hh); ctx.rotate(Math.PI); } else ctx.translate(0, hh);
+        mpDrawWorld(A, 0, 0, W, hh);
+        mpDrawJoystick(wz);
+        mpDrawFireHint(wz, W, hh);
+        ctx.textAlign = 'center';
+        ctx.font = `bold ${Math.floor(W * 0.042)}px Arial`;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`${wz.name}   ❤️ ${wz.health}   🪙 ${wz.coins}   ✅ ${A.wavesCleared}/${VS_WIN_WAVES}`, W / 2, 24, W - 16);
+        mpDrawBanner(A, W, hh * 0.35);
+        if (!wz.alive) {
+            ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, hh);
+            ctx.font = `bold ${Math.floor(W * 0.09)}px Arial`; ctx.fillStyle = '#ff4444';
+            ctx.fillText('💀', W / 2, hh / 2);
+        }
+        ctx.restore();
+    });
+    // Divider between the two halves
+    ctx.fillStyle = '#aa44ff';
+    ctx.fillRect(0, hh - 2, W, 4);
+    mpDrawExit();
+}
+
+function drawSolo() {
+    const A = mp.A, me = mp.me;
+    const camX = Math.max(0, Math.min(A.w - W, me.x - W / 2));
+    const camY = Math.max(0, Math.min(A.h - H, me.y - H / 2));
+    mpDrawWorld(A, camX, camY, W, H);
+    mpDrawJoystick(me);
+    mpDrawFireHint(me, W, H);
+
+    // HUD
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.floor(W * 0.045)}px Arial`;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
+    ctx.fillText(`❤️ ${me.health}   💀 ${me.kills}   ${t('soloAlive', mpAliveCount())}`, W / 2 - 20, 30, W - 70);
+    ctx.restore();
+    mpDrawBanner(A, W, H * 0.2);
+
+    // Minimap (bottom-left)
+    const mmW = W * 0.24, mmH = mmW * A.h / A.w, mmX = 10, mmY = H - mmH - 10, sc = mmW / A.w;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(mmX, mmY, mmW, mmH);
+    ctx.strokeStyle = '#aa44ff'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(mmX, mmY, mmW, mmH);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.strokeRect(mmX + camX * sc, mmY + camY * sc, W * sc, H * sc);
+    ctx.fillStyle = '#33cc55';
+    for (const m of A.monsters) ctx.fillRect(mmX + m.x * sc - 1, mmY + m.y * sc - 1, 2, 2);
+    for (const wz of A.wizards) {
+        if (!wz.alive) continue;
+        ctx.fillStyle = wz === me ? '#00ddff' : '#ff4444';
+        const s = wz === me ? 5 : 4;
+        ctx.fillRect(mmX + wz.x * sc - s / 2, mmY + wz.y * sc - s / 2, s, s);
+    }
+    mpDrawExit();
+}
+
+// ---- MODE SELECT SCREEN ----
+const MODES = ['normal', 'versus', 'solo'];
+function getModeRect(i) {
+    const w = W * 0.8, h = H * 0.14;
+    return { x: (W - w) / 2, y: H * 0.2 + i * (h + H * 0.035), w, h };
+}
+
+function drawModeSelect() {
+    drawBackground();
+    ctx.textAlign = 'center';
+    drawScreenTitle(t('modeTitle'), H * 0.13);
+    const looks = {
+        normal: ['#8800ff', '#cc77ff', t('modeNormal'), t('modeNormalSub')],
+        versus: ['#cc4400', '#ffaa44', t('modeVs'), t('modeVsSub', VS_WIN_WAVES)],
+        solo:   ['#006688', '#44ddff', t('modeSolo'), t('modeSoloSub')],
+    };
+    MODES.forEach((m, i) => {
+        const r = getModeRect(i), [fill, stroke, title, sub] = looks[m];
+        ctx.fillStyle = fill;
+        ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
+        ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.font = `bold ${Math.floor(W * 0.065)}px Arial`;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(title, W / 2, r.y + r.h * 0.45, r.w - 16);
+        ctx.font = `${Math.floor(W * 0.034)}px Arial`;
+        ctx.fillStyle = '#eeddff';
+        ctx.fillText(sub, W / 2, r.y + r.h * 0.78, r.w - 16);
+    });
+    drawJokerBtn(getShopBackRect(), '#440088', '#ffffff44', t('back'), 0.063);
+}
+
+function handleModeSelectPoint(cx, cy) {
+    if (hitBtn(getShopBackRect(), cx, cy)) { gameState = 'menu'; return; }
+    if (hitBtn(getModeRect(0), cx, cy)) restartGame();
+    else if (hitBtn(getModeRect(1), cx, cy)) startVersus();
+    else if (hitBtn(getModeRect(2), cx, cy)) startSolo();
+}
+
+// ---- RESULT SCREEN (after 1v1 / solo) ----
+function getResultBtnRect(k) { // 0 = again, 1 = menu
+    const w = W * 0.38, gap = W * 0.04, x0 = (W - (w * 2 + gap)) / 2;
+    return { x: x0 + k * (w + gap), y: H * 0.72, w, h: H * 0.09 };
+}
+
+function drawModeResult() {
+    drawBackground();
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.floor(W * 0.075)}px Arial`;
+    ctx.fillStyle = modeResult.win ? '#ffdd00' : '#ff5555';
+    ctx.shadowColor = modeResult.win ? '#ff00ff' : '#000'; ctx.shadowBlur = 16;
+    ctx.fillText(modeResult.title, W / 2, H * 0.25, W * 0.94);
+    ctx.shadowBlur = 0;
+    ctx.font = `bold ${Math.floor(W * 0.05)}px Arial`;
+    ctx.fillStyle = '#ffffff';
+    modeResult.lines.forEach((line, i) => ctx.fillText(line, W / 2, H * 0.38 + i * H * 0.07, W * 0.94));
+    drawCoinCounter();
+    drawJokerBtn(getResultBtnRect(0), '#7700dd', '#cc77ff', t('again'), 0.05);
+    drawJokerBtn(getResultBtnRect(1), '#005599', '#44aaff', t('menu'), 0.05);
+}
+
+function handleModeResultPoint(cx, cy) {
+    if (hitBtn(getResultBtnRect(0), cx, cy)) {
+        if (modeResult.mode === 'versus') startVersus(); else startSolo();
+    } else if (hitBtn(getResultBtnRect(1), cx, cy)) {
+        gameState = 'menu';
+    }
+}
+
 // ---- MAIN LOOP ----
 function gameLoop() {
     frameCount++;
@@ -1855,6 +2585,11 @@ function gameLoop() {
         requestAnimationFrame(gameLoop);
         return;
     }
+
+    if (gameState === 'versus') { tickVersus(); if (mp) drawVersus(); requestAnimationFrame(gameLoop); return; }
+    if (gameState === 'solo') { tickSolo(); if (mp) drawSolo(); requestAnimationFrame(gameLoop); return; }
+    if (gameState === 'modeSelect') { drawModeSelect(); requestAnimationFrame(gameLoop); return; }
+    if (gameState === 'modeResult') { drawModeResult(); requestAnimationFrame(gameLoop); return; }
 
     if (gameState === 'jokerCode') {
         drawJokerCodeScreen();
