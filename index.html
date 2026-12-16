@@ -60,6 +60,21 @@
     </div>
 </div>
 
+<!-- Joker wish box: type what you want and it happens -->
+<div id="wishOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.82); z-index:100; align-items:center; justify-content:center;">
+    <div id="wishBox" style="background:#2a0060; border:2px solid #ff66cc; border-radius:16px; padding:22px 20px; text-align:center; direction:rtl; max-width:340px; width:90%;">
+        <div id="wishTitle" style="font-size:24px; font-weight:bold; color:#ff66cc; margin-bottom:12px;"></div>
+        <input id="wishInput" type="text" maxlength="80" autocomplete="off"
+            style="font-size:19px; padding:8px 12px; border-radius:8px; border:2px solid #ff66cc; background:#0d0020; color:#ffffff; width:100%; text-align:center; direction:rtl; outline:none; margin-bottom:10px;">
+        <button id="wishSubmit"
+            style="font-size:18px; font-weight:bold; padding:10px 0; background:#00884a; color:#ffffff; border:none; border-radius:10px; cursor:pointer; width:100%; touch-action:manipulation; margin-bottom:10px;"></button>
+        <div id="wishResult" style="font-size:16px; font-weight:bold; min-height:22px; margin-bottom:10px; white-space:pre-line;"></div>
+        <div id="wishExamples" style="font-size:13px; color:#bbaadd; margin-bottom:12px; white-space:pre-line;"></div>
+        <button id="wishClose"
+            style="font-size:16px; font-weight:bold; padding:8px 0; background:#440088; color:#ffffff; border:none; border-radius:10px; cursor:pointer; width:100%; touch-action:manipulation;"></button>
+    </div>
+</div>
+
 <script>
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -99,6 +114,10 @@ const STR = {
         soloWin: 'ניצחת! נשארת אחרון! 🏆', soloLose: place => `נפסלת! מקום ${place} מתוך 10`,
         soloKills: n => `💀 הרגת ${n} קוסמים`, soloReward: n => `🪙 קיבלת ${n} נקודות`,
         soloAlive: n => `🧙 ${n}/10`, again: '🔄 עוד פעם', you: 'אתה',
+        jkWish: '✍️ משאלה: כתוב מה שאתה רוצה', jsPlayerSize: '🧙 גודל קוסם', jsMonsterSize: '👾 גודל מפלצות',
+        wishTitle: '✍️ מה אתה רוצה?', wishPlaceholder: 'למשל: 500 חיים', wishGo: '✨ שיהיה!',
+        wishExamples: 'דוגמאות:\n1000 נקודות • 500 חיים • מהירות 20\n20 כדורים • כדורי ענק • ירי מהיר\nבלתי פגיע • מפלצות קפואות • מפלצות ענקיות\nקוסם ענק • שלב 15 • כל הסקינים • איפוס\nאפשר כמה ביחד: 100 חיים, מהירות 8',
+        wishUnknown: s => `🤔 לא הבנתי: "${s}"`, wishReset: '↺ הכל חזר לרגיל', wishSet: (label, v) => `✓ ${label}: ${v}`,
         record: '🏆 שיא!', enterName: 'הכנס את שמך:', namePlaceholder: 'שמך...', ok: 'אישור ✓',
         skinNames: ['קלאסי', 'קרח', 'יער', 'דרקון', 'זהב', 'צל'],
     },
@@ -129,6 +148,10 @@ const STR = {
         soloWin: 'You win! Last one standing! 🏆', soloLose: place => `Knocked out! Place ${place} of 10`,
         soloKills: n => `💀 You beat ${n} wizards`, soloReward: n => `🪙 You got ${n} points`,
         soloAlive: n => `🧙 ${n}/10`, again: '🔄 Again', you: 'You',
+        jkWish: '✍️ Wish: type what you want', jsPlayerSize: '🧙 Wizard size', jsMonsterSize: '👾 Monster size',
+        wishTitle: '✍️ What do you want?', wishPlaceholder: 'e.g. 500 lives', wishGo: '✨ Make it so!',
+        wishExamples: 'Examples:\n1000 points • 500 lives • speed 20\n20 fireballs • giant fireballs • rapid fire\ninvincible • freeze monsters • giant monsters\ngiant wizard • wave 15 • all skins • reset\nSeveral at once: 100 lives, speed 8',
+        wishUnknown: s => `🤔 I didn't understand: "${s}"`, wishReset: '↺ Everything back to normal', wishSet: (label, v) => `✓ ${label}: ${v}`,
         record: '🏆 High score!', enterName: 'Enter your name:', namePlaceholder: 'Your name...', ok: 'OK ✓',
         skinNames: ['Classic', 'Ice', 'Forest', 'Dragon', 'Gold', 'Shadow'],
     }
@@ -145,6 +168,13 @@ function applyLanguage() {
     document.getElementById('nameLabel').textContent = t('enterName');
     document.getElementById('nameInput').placeholder = t('namePlaceholder');
     document.getElementById('nameSubmit').textContent = t('ok');
+    document.getElementById('wishTitle').textContent = t('wishTitle');
+    document.getElementById('wishInput').placeholder = t('wishPlaceholder');
+    document.getElementById('wishSubmit').textContent = t('wishGo');
+    document.getElementById('wishExamples').textContent = t('wishExamples');
+    document.getElementById('wishClose').textContent = t('back');
+    document.getElementById('wishBox').style.direction = lang === 'he' ? 'rtl' : 'ltr';
+    document.getElementById('wishInput').style.direction = lang === 'he' ? 'rtl' : 'ltr';
     const dir = lang === 'he' ? 'rtl' : 'ltr';
     document.getElementById('nameBox').style.direction = dir;
     document.getElementById('nameInput').style.direction = dir;
@@ -295,13 +325,24 @@ const JOKER_SETTINGS = [
     { key: 'monsterSpeed', label: 'jsMonsterSpeed', options: [0, 0.25, 0.5, 1, 1.5, 2, 3],   def: 1, fmt: v => `×${v}` },
     { key: 'startWave',    label: 'jsStartWave',    options: [1, 2, 3, 4, 5, 6, 10, 20],     def: 1 },
     { key: 'god',          label: 'jsGod',          options: [0, 1],                         def: 0, fmt: v => t(v ? 'yes' : 'no') },
+    { key: 'playerSize',   label: 'jsPlayerSize',   options: [0.5, 0.75, 1, 1.5, 2, 3],      def: 1, fmt: v => `×${v}` },
+    { key: 'monsterSize',  label: 'jsMonsterSize',  options: [0.5, 0.75, 1, 1.5, 2, 3],      def: 1, fmt: v => `×${v}` },
 ];
 const FIRE_COOLDOWNS = [30, 15, 8, 5, 3, 1];   // by fireRate level 1..6
 const FIREBALL_SIZES = [5, 9, 14, 20, 28, 40]; // by size level 1..6
 
+// Any number works (the wish box can set values outside the -/+ lists)
 function js(key) {
     const s = JOKER_SETTINGS.find(s => s.key === key);
-    return s.options.includes(joker[key]) ? joker[key] : s.def;
+    const v = joker[key];
+    return typeof v === 'number' && isFinite(v) ? v : s.def;
+}
+function fireballSize() {
+    const lvl = Math.max(1, Math.round(js('size')));
+    return lvl <= 6 ? FIREBALL_SIZES[lvl - 1] : 40 + (lvl - 6) * 10;
+}
+function fireCooldown() {
+    return FIRE_COOLDOWNS[Math.min(6, Math.max(1, Math.round(js('fireRate')))) - 1];
 }
 let jokerAmount = '';
 let wizardTaps = 0, wizardTapTime = 0;
@@ -396,7 +437,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && gameState !== 'menu' && MENU_STATES.has(gameState)) gameState = 'menu';
     if (e.key === 'Enter' && gameState === 'menu') restartGame();
     if ((e.key === 'm' || e.key === 'M') && gameState === 'gameover') gameState = 'menu';
-    if (e.key === ' ') e.preventDefault();
+    if (e.key === ' ' && e.target.tagName !== 'INPUT') e.preventDefault(); // allow spaces in text boxes
     // 'א' quits the current game and keeps everything earned so far
     if (e.key === 'א' && gameState === 'playing') endGame();
     // Leave a 1v1 / solo match
@@ -434,7 +475,7 @@ function spawnMonster() {
     const lvl = Math.min(wave, 6);
     monsters.push({
         x, y,
-        r: 18 + lvl * 2.5,
+        r: (18 + lvl * 2.5) * js('monsterSize'),
         speed: 0.7 + lvl * 0.28,
         health: lvl * 2 + 6,
         maxHealth: lvl * 2 + 6,
@@ -471,7 +512,7 @@ function shoot() {
             x: player.x, y: player.y,
             dx: Math.cos(angle + off) * 7.5,
             dy: Math.sin(angle + off) * 7.5,
-            r: FIREBALL_SIZES[js('size') - 1], life: 110
+            r: fireballSize(), life: 110
         });
     }
 }
@@ -862,8 +903,8 @@ function getMenuWizardRect() {
 
 // ---- JOKER SCREEN ----
 const JOKER_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'];
-const JOKER_ACTIONS = ['settings', 'merge', 'allSkins', 'lock'];
-const JOKER_ACTION_LABELS = { settings: 'jkSettings', merge: 'jkMerge', allSkins: 'jkAllSkins', lock: 'jkLock' };
+const JOKER_ACTIONS = ['wish', 'settings', 'merge', 'allSkins', 'lock'];
+const JOKER_ACTION_LABELS = { wish: 'jkWish', settings: 'jkSettings', merge: 'jkMerge', allSkins: 'jkAllSkins', lock: 'jkLock' };
 
 function getJokerKeyRect(i) {
     const areaW = W * 0.7, gap = W * 0.02;
@@ -876,10 +917,12 @@ function getJokerAddRect() {
     return { x: (W - w) / 2, y: H * 0.47, w, h: H * 0.058 };
 }
 function getJokerActionRect(i) {
-    const areaW = W * 0.9, gap = W * 0.03;
-    const tw = (areaW - gap) / 2, th = H * 0.062;
-    const col = i % 2, row = Math.floor(i / 2);
-    return { x: (W - areaW) / 2 + col * (tw + gap), y: H * 0.55 + row * (th + H * 0.014), w: tw, h: th };
+    const areaW = W * 0.9, gap = W * 0.03, th = H * 0.058;
+    // The wish button is full width on top; the other four sit in a 2x2 grid below it
+    if (i === 0) return { x: (W - areaW) / 2, y: H * 0.545, w: areaW, h: th };
+    const tw = (areaW - gap) / 2;
+    const col = (i - 1) % 2, row = 1 + Math.floor((i - 1) / 2);
+    return { x: (W - areaW) / 2 + col * (tw + gap), y: H * 0.545 + row * (th + H * 0.012), w: tw, h: th };
 }
 
 function drawJokerBtn(r, fill, stroke, text, fontScale = 0.045) {
@@ -936,12 +979,12 @@ function drawJokerScreen() {
     });
     drawJokerBtn(getJokerAddRect(), '#00884a', '#00ff88', t('jokerAdd'), 0.05);
 
-    const colors = { settings: ['#aa0066', '#ff66cc'], merge: ['#006688', '#44ddff'], allSkins: ['#aa5500', '#ffaa44'], lock: ['#333344', '#777799'] };
+    const colors = { wish: ['#7a00cc', '#ffdd00'], settings: ['#aa0066', '#ff66cc'], merge: ['#006688', '#44ddff'], allSkins: ['#aa5500', '#ffaa44'], lock: ['#333344', '#777799'] };
     JOKER_ACTIONS.forEach((key, i) => {
         drawJokerBtn(getJokerActionRect(i), colors[key][0], colors[key][1], t(JOKER_ACTION_LABELS[key]), 0.042);
     });
 
-    drawShopMessage(H * 0.76);
+    drawShopMessage(H * 0.81);
     drawJokerBtn(getShopBackRect(), '#440088', '#ffffff44', t('back'), 0.063);
 }
 
@@ -968,7 +1011,9 @@ function handleJokerPoint(cx, cy) {
     for (let i = 0; i < JOKER_ACTIONS.length; i++) {
         if (!hitBtn(getJokerActionRect(i), cx, cy)) continue;
         const key = JOKER_ACTIONS[i];
-        if (key === 'settings') {
+        if (key === 'wish') {
+            openWishBox();
+        } else if (key === 'settings') {
             gameState = 'jokerSettings';
         } else if (key === 'merge') {
             mergeA = null; mergeB = null; mergeNext = 'A';
@@ -988,10 +1033,111 @@ function handleJokerPoint(cx, cy) {
     }
 }
 
+// ---- JOKER WISH BOX: type a wish (Hebrew or English) and it happens right away ----
+const WISH_NUMBER_WORDS = { 'מיליון': 1e6, 'million': 1e6, 'אלף': 1000, 'thousand': 1000, 'מאה': 100, 'hundred': 100,
+    'אינסוף': 1e9, 'infinite': 1e9, 'infinity': 1e9, 'חצי': 0.5, 'half': 0.5 };
+const WISH_WORDS = {
+    neg: ['בטל', 'תבטל', 'כבה', 'תכבה', 'בלי', 'off', 'disable', 'no more'],
+    monster: ['מפלצ', 'monster'],
+    size: ['גודל', 'גדול', 'ענק', 'קטנ', 'קטן', 'size', 'big', 'giant', 'huge', 'tiny', 'small'],
+    small: ['קטנ', 'קטן', 'tiny', 'small'],
+    slow: ['איטי', 'לאט', 'slow'],
+    speed: ['מהיר', 'מהירות', 'speed', 'fast', 'איטי', 'לאט', 'slow'],
+    ball: ['כדור', 'fireball', 'ball', 'bullet', 'יריות', 'יריה', 'shot'],
+};
+const wishHas = (s, list) => list.some(w => s.includes(w));
+const wishClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function wishNumber(s) {
+    const m = s.match(/\d+(?:\.\d+)?/);
+    if (m) return parseFloat(m[0]);
+    for (const [word, v] of Object.entries(WISH_NUMBER_WORDS)) if (s.includes(word)) return v;
+    return null;
+}
+
+function wishSet(key, v) {
+    const st = JOKER_SETTINGS.find(s => s.key === key);
+    v = +(+v).toFixed(2);
+    joker[key] = v;
+    saveJoker();
+    return t('wishSet', t(st.label), st.fmt ? st.fmt(v) : v);
+}
+
+// First rule that fits wins, so the more specific ones come first
+const WISH_RULES = [
+    { test: s => wishHas(s, ['איפוס', 'תאפס', 'לאפס', 'אפס הכל', 'reset', 'back to normal']),
+      run: () => { for (const st of JOKER_SETTINGS) delete joker[st.key]; saveJoker(); return t('wishReset'); } },
+    { test: s => wishHas(s, ['כל הסקינ', 'all skins', 'all the skins', 'every skin']),
+      run: () => { ownedSkins = SKINS.map((_, k) => k); saveSkinData(); return '✓ ' + t('jkGotSkins'); } },
+    { test: s => wishHas(s, ['נקוד', 'מטבע', 'כסף', 'coin', 'point', 'money', '🪙']),
+      run: s => { const n = Math.round(wishClamp(wishNumber(s) ?? 100, 1, 1e9)); coins += n; saveSkinData(); return '✓ ' + t('jokerAdded', n); } },
+    { test: s => wishHas(s, ['בלתי פגיע', 'אלמוות', 'לא למות', 'לא אמות', 'לא נפגע', 'god', 'invincible', 'immortal']),
+      run: s => wishSet('god', wishHas(s, WISH_WORDS.neg) ? 0 : 1) },
+    { test: s => wishHas(s, ['קצב', 'ירי מהיר', 'לירות מהר', 'יורה מהר', 'fire rate', 'rapid', 'shoot fast', 'fast fire', 'fast shooting']),
+      run: s => wishSet('fireRate', wishClamp(Math.round(wishNumber(s) ?? (wishHas(s, WISH_WORDS.slow) ? 1 : 6)), 1, 6)) },
+    { test: s => wishHas(s, WISH_WORDS.monster) && wishHas(s, ['קפוא', 'תקפיא', 'להקפיא', 'הקפאה', 'עוצר', 'עומד', 'לא זז', 'freeze', 'frozen', 'stand still']),
+      run: s => wishSet('monsterSpeed', wishHas(s, WISH_WORDS.neg) ? 1 : 0) },
+    { test: s => wishHas(s, WISH_WORDS.monster) && wishHas(s, WISH_WORDS.size),
+      run: s => wishSet('monsterSize', wishClamp(wishNumber(s) ?? (wishHas(s, WISH_WORDS.small) ? 0.5 : 2), 0.2, 5)) },
+    { test: s => wishHas(s, WISH_WORDS.monster) && wishHas(s, WISH_WORDS.speed),
+      run: s => wishSet('monsterSpeed', wishClamp(wishNumber(s) ?? (wishHas(s, WISH_WORDS.slow) ? 0.25 : 3), 0, 10)) },
+    { test: s => wishHas(s, WISH_WORDS.ball) && wishHas(s, WISH_WORDS.size),
+      run: s => wishSet('size', wishClamp(Math.round(wishNumber(s) ?? (wishHas(s, WISH_WORDS.small) ? 1 : 6)), 1, 20)) },
+    { test: s => wishHas(s, WISH_WORDS.ball),
+      run: s => wishSet('shots', wishClamp(Math.round(wishNumber(s) ?? 9), 1, 50)) },
+    { test: s => wishHas(s, ['קוסם', 'wizard', 'אותי', 'אני', 'me ']) && wishHas(s, WISH_WORDS.size),
+      run: s => wishSet('playerSize', wishClamp(wishNumber(s) ?? (wishHas(s, WISH_WORDS.small) ? 0.5 : 2), 0.2, 5)) },
+    { test: s => wishHas(s, WISH_WORDS.speed),
+      run: s => wishSet('speed', wishClamp(wishNumber(s) ?? (wishHas(s, WISH_WORDS.slow) ? 1 : 10), 0.5, 30)) },
+    { test: s => wishHas(s, ['שלב', 'wave', 'level']),
+      run: s => wishSet('startWave', wishClamp(Math.round(wishNumber(s) ?? 10), 1, 999)) },
+    { test: s => wishHas(s, ['חיים', 'חיי', 'לבבות', 'heart', 'lives', 'life']),
+      run: s => wishSet('lives', wishClamp(Math.round(wishNumber(s) ?? 999), 1, 99999)) },
+];
+
+// Returns { lines, ok } — several wishes can be joined with commas / "וגם" / "and"
+function runWishes(text) {
+    const parts = text.toLowerCase().split(/[,;\n،+]| וגם | and | & /).map(p => p.trim()).filter(Boolean);
+    const lines = [];
+    let ok = false;
+    for (const part of parts) {
+        const rule = WISH_RULES.find(r => r.test(part));
+        if (rule) { lines.push(rule.run(part)); ok = true; }
+        else lines.push(t('wishUnknown', part));
+    }
+    return { lines, ok };
+}
+
+function openWishBox() {
+    document.getElementById('wishResult').textContent = '';
+    document.getElementById('wishInput').value = '';
+    document.getElementById('wishOverlay').style.display = 'flex';
+    setTimeout(() => document.getElementById('wishInput').focus(), 100);
+}
+function closeWishBox() {
+    document.getElementById('wishOverlay').style.display = 'none';
+}
+function submitWish() {
+    const input = document.getElementById('wishInput');
+    if (!input.value.trim()) return;
+    const { lines, ok } = runWishes(input.value);
+    const res = document.getElementById('wishResult');
+    res.textContent = lines.join('\n');
+    res.style.color = ok ? '#66ff99' : '#ff6666';
+    input.value = '';
+    input.focus();
+}
+document.getElementById('wishSubmit').addEventListener('click', submitWish);
+document.getElementById('wishClose').addEventListener('click', closeWishBox);
+document.getElementById('wishInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitWish();
+    if (e.key === 'Escape') { closeWishBox(); e.stopPropagation(); }
+});
+
 // ---- JOKER SETTINGS (choose any speed, lives, ...) ----
 function getSettingRowRect(i) {
     const w = W * 0.94;
-    return { x: (W - w) / 2, y: H * 0.135 + i * H * 0.077, w, h: H * 0.065 };
+    return { x: (W - w) / 2, y: H * 0.125 + i * H * 0.063, w, h: H * 0.055 };
 }
 // The − and + buttons sit on the side opposite the label (label side follows reading direction)
 function getSettingStepRects(i) {
@@ -1052,12 +1198,13 @@ function handleJokerSettingsPoint(cx, cy) {
     }
     JOKER_SETTINGS.forEach((s, i) => {
         const p = getSettingStepRects(i);
-        const idx = s.options.indexOf(js(s.key));
-        let next = null;
-        if (hitBtn(p.minus, cx, cy)) next = Math.max(0, idx - 1);
-        else if (hitBtn(p.plus, cx, cy)) next = Math.min(s.options.length - 1, idx + 1);
-        if (next !== null) {
-            joker[s.key] = s.options[next];
+        // Step to the next option below/above the current value (which may be any typed number)
+        const v = js(s.key);
+        let next;
+        if (hitBtn(p.minus, cx, cy)) next = s.options.filter(o => o < v).pop();
+        else if (hitBtn(p.plus, cx, cy)) next = s.options.find(o => o > v);
+        if (next !== undefined) {
+            joker[s.key] = next;
             saveJoker();
         }
     });
@@ -1858,6 +2005,7 @@ function restartGame() {
     player.x = W / 2; player.y = H / 2;
     player.health = js('lives'); player.invincible = 0;
     player.speed = js('speed') * 1.07; // level 3 = normal speed (3.2)
+    player.r = 22 * js('playerSize');
     player.dx = 0; player.dy = 0;
     monsters = []; fireballs = []; particles = [];
     spawnTimer = 0; spawnRate = 110; shootCooldown = 0; shootHeld = false; shootTouchId = null;
@@ -1910,7 +2058,7 @@ function mpStartWave(A, n) {
 
 function mpMakeMonster(x, y, lvl) {
     return {
-        x, y, r: 18 + lvl * 2.5, speed: 0.7 + lvl * 0.28,
+        x, y, r: (18 + lvl * 2.5) * (mp && mp.mode === 'solo' ? js('monsterSize') : 1), speed: 0.7 + lvl * 0.28,
         health: lvl * 2 + 6, maxHealth: lvl * 2 + 6, lvl,
         wobble: Math.random() * Math.PI * 2, color: `hsl(${120 + lvl * 20}, 80%, 45%)`,
         personality: Math.floor(Math.random() * 4),
@@ -2171,7 +2319,7 @@ function startSolo() {
             // You (Joker settings apply to you, but solo always gives 20 lives)
             me = mpWizard(x, y, skin(), {
                 health: SOLO_LIVES, maxHealth: SOLO_LIVES, speed: js('speed') * 1.07, shots: js('shots'),
-                size: FIREBALL_SIZES[js('size') - 1], fireCd: FIRE_COOLDOWNS[js('fireRate') - 1], god: !!js('god'),
+                size: fireballSize(), fireCd: fireCooldown(), god: !!js('god'), r: 22 * js('playerSize'),
             });
             A.wizards.push(me);
         } else {
@@ -2683,7 +2831,7 @@ function gameLoop() {
         if (shootCooldown > 0) shootCooldown--;
         if (wantsToShoot && shootCooldown <= 0 && monsters.length > 0) {
             shoot();
-            shootCooldown = FIRE_COOLDOWNS[js('fireRate') - 1];
+            shootCooldown = fireCooldown();
         }
 
         // Update fireballs
