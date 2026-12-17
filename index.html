@@ -105,8 +105,8 @@ const STR = {
         jkAllSkins: '🎨 כל הסקינים', jkSettings: '⚙️ הגדרות', jkMerge: '🧪 חבר סקינים', jkLock: '🔒 הסתר ג׳וקר', jkGotSkins: 'כל הסקינים שלך!',
         jsLives: '❤️ חיים', jsSpeed: '⚡ מהירות', jsShots: '🔥 כדורים בירייה', jsFireRate: '⏱️ קצב ירי', jsSize: '☄️ גודל כדור',
         jsMonsterSpeed: '👾 מהירות מפלצות', jsStartWave: '🏁 שלב התחלה', jsGod: '🛡️ בלתי פגיע', yes: 'כן', no: 'לא', reset: '↺ איפוס',
-        mergeCreate: '🧪 צור סקין!', mergeCreated: 'סקין חדש נוצר! הוא מחכה לך בחנות', mergePick: 'בחר 2 סקינים שונים',
-        mergeMax: 'יש כבר 10 סקינים מחוברים, מחק אחד בחנות', del: 'מחק', deleted: 'הסקין נמחק',
+        mergeCreate: '🧪 צור סקין!', mergeCreated: 'סקין חדש נוצר! הוא מחכה לך בחנות', mergePick: 'בחר לפחות 2 סקינים',
+        mergeChosen: (n, names) => `נבחרו ${n}: ${names}`, mergeHint: 'לחץ על כמה סקינים שאתה רוצה', mergeClear: '✕ נקה', del: 'מחק', deleted: 'הסקין נמחק',
         modeTitle: 'בחר מצב משחק', modeNormal: '🧙 רגיל', modeNormalSub: 'המשחק הרגיל',
         modeVs: '⚔️ אחד על אחד', modeVsSub: n => `2 שחקנים, חצי מסך לכל אחד. ראשון ל-${n} שלבים מנצח`,
         modeSolo: '🏆 סולו', modeSoloSub: '10 קוסמים, 20 חיים. מי שנשאר אחרון מנצח',
@@ -117,8 +117,8 @@ const STR = {
         soloAlive: n => `🧙 ${n}/10`, again: '🔄 עוד פעם', you: 'אתה',
         jkWish: '✍️ משאלה: כתוב מה שאתה רוצה', jsPlayerSize: '🧙 גודל קוסם', jsMonsterSize: '👾 גודל מפלצות',
         wishTitle: '✍️ מה אתה רוצה?', wishPlaceholder: 'למשל: 500 חיים', wishGo: '✨ שיהיה!',
-        wishExamples: 'דוגמאות:\n1000 נקודות • 500 חיים • מהירות 20\n20 כדורים • כדורי ענק • ירי מהיר\nבלתי פגיע • מפלצות קפואות • מפלצות ענקיות\nקוסם ענק • שלב 15 • כל הסקינים • איפוס\nאפשר כמה ביחד: 100 חיים, מהירות 8',
-        wishUnknown: s => `🤔 לא הבנתי: "${s}"`, wishReset: '↺ הכל חזר לרגיל', wishSet: (label, v) => `✓ ${label}: ${v}`,
+        wishExamples: 'דוגמאות:\n1000 נקודות • 500 חיים • מהירות 20\n20 כדורים • כדורי ענק • ירי מהיר\nבלתי פגיע • מפלצות קפואות • מפלצות ענקיות\nקוסם ענק • שלב 15 • כל הסקינים • איפוס\nמפלצות ורודות • רקע כחול • קוסם אדום\nאפשר כמה ביחד: 100 חיים, מהירות 8\nוכל דבר אחר שתכתוב יעשה קסם הפתעה! ✨',
+        wishSurprise: '✨ קסם הפתעה! ', wishMonsterColor: '👾 צבע מפלצות', wishBgColor: '🌌 צבע רקע', wishRobeColor: '🧙 צבע קוסם', wishReset: '↺ הכל חזר לרגיל', wishSet: (label, v) => `✓ ${label}: ${v}`,
         record: '🏆 שיא!', enterName: 'הכנס את שמך:', namePlaceholder: 'שמך...', ok: 'אישור ✓',
         skinNames: ['קלאסי', 'קרח', 'יער', 'דרקון', 'זהב', 'צל'],
     },
@@ -139,8 +139,8 @@ const STR = {
         jkAllSkins: '🎨 All skins', jkSettings: '⚙️ Settings', jkMerge: '🧪 Merge skins', jkLock: '🔒 Hide Joker', jkGotSkins: 'All skins are yours!',
         jsLives: '❤️ Lives', jsSpeed: '⚡ Speed', jsShots: '🔥 Shots per fire', jsFireRate: '⏱️ Fire rate', jsSize: '☄️ Fireball size',
         jsMonsterSpeed: '👾 Monster speed', jsStartWave: '🏁 Start wave', jsGod: '🛡️ Invincible', yes: 'Yes', no: 'No', reset: '↺ Reset',
-        mergeCreate: '🧪 Create skin!', mergeCreated: 'New skin created! Find it in the shop', mergePick: 'Pick 2 different skins',
-        mergeMax: 'Already 10 merged skins, delete one in the shop', del: 'Delete', deleted: 'Skin deleted',
+        mergeCreate: '🧪 Create skin!', mergeCreated: 'New skin created! Find it in the shop', mergePick: 'Pick at least 2 skins',
+        mergeChosen: (n, names) => `${n} chosen: ${names}`, mergeHint: 'Tap as many skins as you like', mergeClear: '✕ Clear', del: 'Delete', deleted: 'Skin deleted',
         modeTitle: 'Choose a mode', modeNormal: '🧙 Classic', modeNormalSub: 'The regular game',
         modeVs: '⚔️ 1 vs 1', modeVsSub: n => `2 players, half a screen each. First to ${n} waves wins`,
         modeSolo: '🏆 Solo', modeSoloSub: '10 wizards, 20 lives. Last one standing wins',
@@ -151,8 +151,8 @@ const STR = {
         soloAlive: n => `🧙 ${n}/10`, again: '🔄 Again', you: 'You',
         jkWish: '✍️ Wish: type what you want', jsPlayerSize: '🧙 Wizard size', jsMonsterSize: '👾 Monster size',
         wishTitle: '✍️ What do you want?', wishPlaceholder: 'e.g. 500 lives', wishGo: '✨ Make it so!',
-        wishExamples: 'Examples:\n1000 points • 500 lives • speed 20\n20 fireballs • giant fireballs • rapid fire\ninvincible • freeze monsters • giant monsters\ngiant wizard • wave 15 • all skins • reset\nSeveral at once: 100 lives, speed 8',
-        wishUnknown: s => `🤔 I didn't understand: "${s}"`, wishReset: '↺ Everything back to normal', wishSet: (label, v) => `✓ ${label}: ${v}`,
+        wishExamples: 'Examples:\n1000 points • 500 lives • speed 20\n20 fireballs • giant fireballs • rapid fire\ninvincible • freeze monsters • giant monsters\ngiant wizard • wave 15 • all skins • reset\npink monsters • blue background • red wizard\nSeveral at once: 100 lives, speed 8\nAnything else you write casts a surprise spell! ✨',
+        wishSurprise: '✨ Surprise spell! ', wishMonsterColor: '👾 Monster color', wishBgColor: '🌌 Background color', wishRobeColor: '🧙 Wizard color', wishReset: '↺ Everything back to normal', wishSet: (label, v) => `✓ ${label}: ${v}`,
         record: '🏆 High score!', enterName: 'Enter your name:', namePlaceholder: 'Your name...', ok: 'OK ✓',
         skinNames: ['Classic', 'Ice', 'Forest', 'Dragon', 'Gold', 'Shadow'],
     }
@@ -271,7 +271,6 @@ const BASE_SKIN_COUNT = SKINS.length;
 
 // Merged skins (made in the Joker panel) are appended after the base skins,
 // cost nothing, and are always owned.
-const MAX_CUSTOM_SKINS = 10;
 let customSkins;
 try { customSkins = JSON.parse(localStorage.getItem('customSkins') || '[]'); } catch { customSkins = []; }
 for (const c of customSkins) { SKINS.push(c); SKIN_PRICES.push(0); }
@@ -482,7 +481,7 @@ function spawnMonster() {
         maxHealth: lvl * 2 + 6,
         lvl,
         wobble: Math.random() * Math.PI * 2,
-        color: `hsl(${120 + lvl * 20}, 80%, 45%)`,
+        color: joker.monsterColor || `hsl(${120 + lvl * 20}, 80%, 45%)`,
         personality: Math.floor(Math.random() * 4)
     });
 }
@@ -541,7 +540,7 @@ function drawWizard(x, y, r, s = skin()) {
     ctx.translate(x, y);
 
     // Robe
-    ctx.fillStyle = s.robe;
+    ctx.fillStyle = (s === skin() && joker.robeColor) || s.robe; // wish box can recolor your robe
     ctx.beginPath();
     ctx.ellipse(0, 6, r * 0.85, r * 1.15, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -762,7 +761,7 @@ function drawJoystick() {
 
 // ---- DRAW BACKGROUND ----
 function drawBackground() {
-    ctx.fillStyle = '#0d0020';
+    ctx.fillStyle = joker.bgColor || '#0d0020';
     ctx.fillRect(0, 0, W, H);
 
     ctx.strokeStyle = 'rgba(100, 50, 160, 0.18)';
@@ -1017,7 +1016,7 @@ function handleJokerPoint(cx, cy) {
         } else if (key === 'settings') {
             gameState = 'jokerSettings';
         } else if (key === 'merge') {
-            mergeA = null; mergeB = null; mergeNext = 'A';
+            mergeSel = []; mergePage = 0;
             gameState = 'skinMerge';
         } else if (key === 'allSkins') {
             ownedSkins = SKINS.map((_, k) => k);
@@ -1067,7 +1066,7 @@ function wishSet(key, v) {
 // First rule that fits wins, so the more specific ones come first
 const WISH_RULES = [
     { test: s => wishHas(s, ['איפוס', 'תאפס', 'לאפס', 'אפס הכל', 'reset', 'back to normal']),
-      run: () => { for (const st of JOKER_SETTINGS) delete joker[st.key]; saveJoker(); return t('wishReset'); } },
+      run: () => { clearJokerSettings(); return t('wishReset'); } },
     { test: s => wishHas(s, ['כל הסקינ', 'all skins', 'all the skins', 'every skin']),
       run: () => { ownedSkins = SKINS.map((_, k) => k); saveSkinData(); return '✓ ' + t('jkGotSkins'); } },
     { test: s => wishHas(s, ['נקוד', 'מטבע', 'כסף', 'coin', 'point', 'money', '🪙']),
@@ -1096,17 +1095,82 @@ const WISH_RULES = [
       run: s => wishSet('lives', wishClamp(Math.round(wishNumber(s) ?? 999), 1, 99999)) },
 ];
 
-// Returns { lines, ok } — several wishes can be joined with commas / "וגם" / "and"
+// ---- Colors in wishes: "ורוד מפלצות", "רקע כחול", "קוסם אדום" ----
+const WISH_COLORS = [
+    { words: ['אדומ', 'אדום', 'red'],        hex: '#ff2a2a', he: 'אדום',  en: 'red' },
+    { words: ['כחול', 'blue'],               hex: '#2a6bff', he: 'כחול',  en: 'blue' },
+    { words: ['ירוק', 'green'],              hex: '#22cc44', he: 'ירוק',  en: 'green' },
+    { words: ['צהוב', 'yellow'],             hex: '#ffdd00', he: 'צהוב',  en: 'yellow' },
+    { words: ['ורוד', 'pink'],               hex: '#ff66cc', he: 'ורוד',  en: 'pink' },
+    { words: ['סגול', 'purple'],             hex: '#9933ff', he: 'סגול',  en: 'purple' },
+    { words: ['כתום', 'orange'],             hex: '#ff8800', he: 'כתום',  en: 'orange' },
+    { words: ['תכלת', 'cyan', 'light blue'], hex: '#33ddff', he: 'תכלת',  en: 'light blue' },
+    { words: ['שחור', 'black'],              hex: '#222222', he: 'שחור',  en: 'black' },
+    { words: ['לבן', 'white'],               hex: '#f0f0f0', he: 'לבן',   en: 'white' },
+    { words: ['זהב', 'gold'],                hex: '#d4a000', he: 'זהב',   en: 'gold' },
+    { words: ['חום', 'brown'],               hex: '#8b4513', he: 'חום',   en: 'brown' },
+];
+// Backgrounds stay dark so the game is still easy to see
+const darken = hex => mixColors([hex, '#000000', '#000000', '#000000']);
+// English color words must be whole words (so "hundred" is not "red")
+function wishColor(s) {
+    return WISH_COLORS.find(c => c.words.some(w => (/[a-z]/.test(w) ? new RegExp(`\\b${w}\\b`).test(s) : s.includes(w))));
+}
+const colorName = c => (lang === 'he' ? c.he : c.en);
+
+const WISH_COLOR_RULES = [
+    { test: s => wishColor(s) && wishHas(s, WISH_WORDS.monster),
+      run: s => { const c = wishColor(s); joker.monsterColor = c.hex; saveJoker(); return t('wishSet', t('wishMonsterColor'), colorName(c)); } },
+    { test: s => wishColor(s) && wishHas(s, ['רקע', 'מסך', 'background', 'screen', 'sky']),
+      run: s => { const c = wishColor(s); joker.bgColor = darken(c.hex); saveJoker(); return t('wishSet', t('wishBgColor'), colorName(c)); } },
+    { test: s => wishColor(s) && wishHas(s, ['קוסם', 'גלימה', 'בגד', 'חולצה', 'אני', 'wizard', 'robe']),
+      run: s => { const c = wishColor(s); joker.robeColor = c.hex; saveJoker(); return t('wishSet', t('wishRobeColor'), colorName(c)); } },
+];
+WISH_RULES.splice(1, 0, ...WISH_COLOR_RULES); // right after "reset"
+
+// Everything the Joker can change goes back to normal
+function clearJokerSettings() {
+    for (const st of JOKER_SETTINGS) delete joker[st.key];
+    delete joker.monsterColor; delete joker.bgColor; delete joker.robeColor;
+    saveJoker();
+}
+
+// ---- Surprise spell: a wish the game doesn't know still makes something happen ----
+// The same words always give the same surprise.
+const SURPRISES = [
+    h => { const n = 50 + (h % 451); coins += n; saveSkinData(); return t('jokerAdded', n); },
+    h => wishSet('lives', 50 + (h % 451)),
+    h => wishSet('speed', 5 + (h % 11)),
+    h => wishSet('shots', 2 + (h % 10)),
+    h => wishSet('size', 3 + (h % 6)),
+    h => wishSet('monsterSize', h % 2 ? 0.5 : 2.5),
+    h => wishSet('playerSize', h % 2 ? 0.6 : 2),
+    h => wishSet('monsterSpeed', 0.3),
+    h => wishSet('god', 1),
+    h => wishSet('fireRate', 6),
+    h => { const c = WISH_COLORS[h % WISH_COLORS.length]; joker.monsterColor = c.hex; saveJoker(); return t('wishSet', t('wishMonsterColor'), colorName(c)); },
+    h => { const c = WISH_COLORS[h % WISH_COLORS.length]; joker.robeColor = c.hex; saveJoker(); return t('wishSet', t('wishRobeColor'), colorName(c)); },
+    h => { const c = WISH_COLORS[h % WISH_COLORS.length]; joker.bgColor = darken(c.hex); saveJoker(); return t('wishSet', t('wishBgColor'), colorName(c)); },
+];
+function wishHash(s) {
+    let h = 7;
+    for (const ch of s) h = (h * 31 + ch.codePointAt(0)) % 1000003;
+    return h;
+}
+function surpriseWish(part) {
+    const h = wishHash(part);
+    return t('wishSurprise') + SURPRISES[h % SURPRISES.length](Math.floor(h / SURPRISES.length)).replace(/^✓ /, '');
+}
+
+// Every wish does something: known ones exactly, unknown ones get a surprise spell.
+// Several wishes can be joined with commas / "וגם" / "and".
 function runWishes(text) {
     const parts = text.toLowerCase().split(/[,;\n،+]| וגם | and | & /).map(p => p.trim()).filter(Boolean);
-    const lines = [];
-    let ok = false;
-    for (const part of parts) {
+    const lines = parts.map(part => {
         const rule = WISH_RULES.find(r => r.test(part));
-        if (rule) { lines.push(rule.run(part)); ok = true; }
-        else lines.push(t('wishUnknown', part));
-    }
-    return { lines, ok };
+        return rule ? rule.run(part) : surpriseWish(part);
+    });
+    return { lines, ok: lines.length > 0 };
 }
 
 function openWishBox() {
@@ -1193,7 +1257,7 @@ function drawJokerSettings() {
 function handleJokerSettingsPoint(cx, cy) {
     if (hitBtn(getShopBackRect(), cx, cy)) { gameState = 'menuJoker'; return; }
     if (hitBtn(getSettingsResetRect(), cx, cy)) {
-        for (const s of JOKER_SETTINGS) delete joker[s.key];
+        clearJokerSettings();
         saveJoker();
         return;
     }
@@ -1211,10 +1275,12 @@ function handleJokerSettingsPoint(cx, cy) {
     });
 }
 
-// ---- SKIN MERGE (combine two skins into a new one) ----
-let mergeA = null, mergeB = null, mergeNext = 'A';
+// ---- SKIN MERGE (combine as many skins as you like into a new one) ----
+let mergeSel = [];        // indices of the chosen skins, in the order they were tapped
+let mergePage = 0;
+const MERGE_PER_PAGE = 16;
 
-// ---- Color mixing: every color of the new skin is halfway between the two ----
+// ---- Color mixing ----
 function parseColor(c) {
     if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
     const p = c.match(/[\d.]+/g).map(Number);
@@ -1237,20 +1303,23 @@ function rgbToHsl([r, g, b]) {
     const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
     return [h * 60, s, l];
 }
-// Mix by hue (not plain averaging) so e.g. blue + red = bright purple instead of gray-brown
-function mixColor(c1, c2) {
-    const a = parseColor(c1), b = parseColor(c2);
-    const [h1, s1, l1] = rgbToHsl(a), [h2, s2, l2] = rgbToHsl(b);
-    let h;
-    if (s1 < 0.15 && s2 >= 0.15) h = h2;          // a near-gray color takes the other one's hue
-    else if (s2 < 0.15 && s1 >= 0.15) h = h1;
-    else {
-        let diff = h2 - h1;
-        if (diff > 180) diff -= 360;
-        if (diff < -180) diff += 360;
-        h = (h1 + diff / 2 + 360) % 360;
+// Mix any number of colors by hue (not plain averaging), so e.g. blue + red = bright purple, not gray-brown.
+// Near-gray colors don't pull the hue; brightness is averaged; colorfulness is kept.
+function mixColors(list) {
+    const cols = list.map(parseColor);
+    const hsl = cols.map(rgbToHsl);
+    let x = 0, y = 0;
+    for (const [h, s] of hsl) {
+        if (s < 0.15) continue;
+        x += Math.cos(h * Math.PI / 180) * s;
+        y += Math.sin(h * Math.PI / 180) * s;
     }
-    const s = Math.max(s1, s2), l = (l1 + l2) / 2, alpha = (a[3] + b[3]) / 2;
+    const colorful = hsl.filter(([, s]) => s >= 0.15);
+    let h = 0;
+    if (colorful.length) h = Math.hypot(x, y) > 0.01 ? (Math.atan2(y, x) * 180 / Math.PI + 360) % 360 : colorful[0][0];
+    const s = Math.max(...hsl.map(v => v[1]));
+    const l = hsl.reduce((a, v) => a + v[2], 0) / hsl.length;
+    const alpha = cols.reduce((a, v) => a + v[3], 0) / cols.length;
     return `hsla(${Math.round(h)},${Math.round(s * 100)}%,${Math.round(l * 100)}%,${+alpha.toFixed(2)})`;
 }
 
@@ -1290,26 +1359,28 @@ function nameForElements(els) {
     return EPIC_NAMES[hash % EPIC_NAMES.length];
 }
 
-// The new skin is a real mix: every color is blended from both skins
-function mergeSkins(a, b) {
-    const A = SKINS[a], B = SKINS[b];
-    const elements = [...new Set([...skinElements(a), ...skinElements(b)])].sort((x, y) => x - y);
+// The new skin is a real mix of all chosen skins: every color is blended
+function mergeSkins(indices) {
+    const list = indices.map(i => SKINS[i]);
+    const elements = [...new Set(indices.flatMap(skinElements))].sort((x, y) => x - y);
     const [nameHe, nameEn] = nameForElements(elements);
+    const mix = key => mixColors(list.map(s => s[key]));
     return {
-        robe: mixColor(A.robe, B.robe), hat: mixColor(A.hat, B.hat),
-        brim: mixColor(A.brim, B.brim), star: mixColor(A.star, B.star),
-        fire: A.fire.map((c, k) => mixColor(c, B.fire[k])),
-        spark: mixColor(A.spark, B.spark),
+        robe: mix('robe'), hat: mix('hat'), brim: mix('brim'), star: mix('star'),
+        fire: [0, 1, 2, 3].map(k => mixColors(list.map(s => s.fire[k]))),
+        spark: mix('spark'),
         elements, nameHe, nameEn,
     };
 }
 
-// Same name already taken (e.g. Ice + "Ice Dragon" is Ice Dragon again) -> add II, III...
+// Same name already taken (e.g. Ice + "Ice Dragon" is Ice Dragon again) -> add II, III, ...
 function makeNameUnique(s) {
     const taken = new Set(SKINS.filter(o => o !== s).map(o => o.nameHe));
-    const marks = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X', ' XI'];
-    const k = marks.findIndex(m => !taken.has(s.nameHe + m));
-    s.nameHe += marks[k]; s.nameEn += marks[k];
+    const roman = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X'];
+    let k = 0;
+    const mark = n => (n < roman.length ? roman[n] : ` ${n + 1}`);
+    while (taken.has(s.nameHe + mark(k))) k++;
+    s.nameHe += mark(k); s.nameEn += mark(k);
     return s;
 }
 
@@ -1320,28 +1391,36 @@ function makeNameUnique(s) {
         if (SKINS[i].elements) continue;
         const els = skinElements(i);
         if (els.length < 2) continue;
-        const fresh = els.length === 2 ? mergeSkins(els[0], els[1]) : null;
-        const upgraded = fresh || { ...SKINS[i], elements: els, nameHe: nameForElements(els)[0], nameEn: nameForElements(els)[1] };
-        SKINS[i] = makeNameUnique(upgraded);
+        SKINS[i] = makeNameUnique(mergeSkins(els));
         changed = true;
     }
     if (changed) saveCustomSkins();
 })();
 
-function getMergeBoxRect(k) { // 0 = first, 1 = second, 2 = result
-    const bw = W * 0.26, gap = W * 0.07;
-    const x0 = (W - (bw * 3 + gap * 2)) / 2;
-    return { x: x0 + k * (bw + gap), y: H * 0.13, w: bw, h: H * 0.17 };
+// ---- Layout ----
+function getMergeResultRect() {
+    const w = W * 0.42;
+    return { x: (W - w) / 2, y: H * 0.115, w, h: H * 0.165 };
 }
 function getMergeCreateRect() {
-    const w = W * 0.7;
-    return { x: (W - w) / 2, y: H * 0.32, w, h: H * 0.06 };
+    const w = W * 0.55;
+    return { x: W * 0.04, y: H * 0.325, w, h: H * 0.058 };
 }
+function getMergeClearRect() {
+    const w = W * 0.33;
+    return { x: W * 0.96 - w, y: H * 0.325, w, h: H * 0.058 };
+}
+function mergePageCount() { return Math.ceil(SKINS.length / MERGE_PER_PAGE); }
 function getMergePickRect(i) {
+    const slot = i % MERGE_PER_PAGE;
     const cols = 4, areaW = W * 0.92, gap = W * 0.02;
-    const cw = (areaW - gap * (cols - 1)) / cols, ch = H * 0.085;
-    const col = i % cols, row = Math.floor(i / cols);
-    return { x: (W - areaW) / 2 + col * (cw + gap), y: H * 0.44 + row * (ch + H * 0.01), w: cw, h: ch };
+    const cw = (areaW - gap * (cols - 1)) / cols, ch = H * 0.08;
+    const col = slot % cols, row = Math.floor(slot / cols);
+    return { x: (W - areaW) / 2 + col * (cw + gap), y: H * 0.45 + row * (ch + H * 0.008), w: cw, h: ch };
+}
+function getMergeArrowRect(dir) {
+    const w = W * 0.14, h = H * 0.04;
+    return { x: dir < 0 ? W * 0.06 : W * 0.94 - w, y: H * 0.8, w, h };
 }
 
 function drawSkinPreviewBox(r, s, stroke, label) {
@@ -1357,7 +1436,7 @@ function drawSkinPreviewBox(r, s, stroke, label) {
     const wr = Math.min(r.h * 0.16, r.w * 0.2);
     drawWizard(r.x + r.w * 0.42, r.y + r.h * 0.48, wr, s);
     drawFireball({ x: r.x + r.w * 0.8, y: r.y + r.h * 0.4, r: wr * 0.4 }, s);
-    ctx.font = `bold ${Math.floor(W * 0.03)}px Arial`;
+    ctx.font = `bold ${Math.floor(W * 0.032)}px Arial`;
     ctx.fillStyle = '#ffffff';
     ctx.fillText(label, r.x + r.w / 2, r.y + r.h * 0.92, r.w - 6);
 }
@@ -1367,34 +1446,52 @@ function drawSkinMerge() {
     ctx.textAlign = 'center';
     drawScreenTitle(t('jkMerge'), H * 0.09);
 
-    const result = mergeA !== null && mergeB !== null && mergeA !== mergeB ? makeNameUnique(mergeSkins(mergeA, mergeB)) : null;
-    drawSkinPreviewBox(getMergeBoxRect(0), mergeA !== null ? SKINS[mergeA] : null, '#44ddff', mergeA !== null ? skinName(mergeA) : '');
-    drawSkinPreviewBox(getMergeBoxRect(1), mergeB !== null ? SKINS[mergeB] : null, '#ff66cc', mergeB !== null ? skinName(mergeB) : '');
-    drawSkinPreviewBox(getMergeBoxRect(2), result, '#ffdd00', result ? (lang === 'he' ? result.nameHe : result.nameEn) : '');
+    const ready = mergeSel.length >= 2;
+    const result = ready ? makeNameUnique(mergeSkins(mergeSel)) : null;
+    drawSkinPreviewBox(getMergeResultRect(), result, '#ffdd00', result ? (lang === 'he' ? result.nameHe : result.nameEn) : '');
 
-    // "+" and "=" between the boxes (always drawn left-to-right)
-    ctx.font = `bold ${Math.floor(W * 0.07)}px Arial`;
-    ctx.fillStyle = '#ffffff';
-    const b0 = getMergeBoxRect(0), b1 = getMergeBoxRect(1);
-    ctx.fillText('+', (b0.x + b0.w + b1.x) / 2, b0.y + b0.h * 0.58);
-    const b2 = getMergeBoxRect(2);
-    ctx.fillText('=', (b1.x + b1.w + b2.x) / 2, b1.y + b1.h * 0.58);
+    ctx.font = `${Math.floor(W * 0.034)}px Arial`;
+    ctx.fillStyle = '#ddccff';
+    const names = mergeSel.map(skinName).join(' + ');
+    ctx.fillText(mergeSel.length ? t('mergeChosen', mergeSel.length, names) : t('mergeHint'), W / 2, H * 0.31, W * 0.94);
 
-    drawJokerBtn(getMergeCreateRect(), result ? '#00884a' : '#334433', result ? '#00ff88' : '#557755', t('mergeCreate'), 0.05);
-    drawShopMessage(H * 0.415);
+    drawJokerBtn(getMergeCreateRect(), ready ? '#00884a' : '#334433', ready ? '#00ff88' : '#557755', t('mergeCreate'), 0.045);
+    drawJokerBtn(getMergeClearRect(), '#333344', '#777799', t('mergeClear'), 0.04);
+    drawShopMessage(H * 0.43);
 
-    for (let i = 0; i < SKINS.length; i++) {
+    const start = mergePage * MERGE_PER_PAGE, end = Math.min(SKINS.length, start + MERGE_PER_PAGE);
+    for (let i = start; i < end; i++) {
         const r = getMergePickRect(i);
-        const isA = i === mergeA, isB = i === mergeB;
-        ctx.fillStyle = 'rgba(40,0,80,0.6)';
-        ctx.strokeStyle = isA ? '#44ddff' : isB ? '#ff66cc' : '#665588';
-        ctx.lineWidth = isA || isB ? 3 : 1.5;
+        const order = mergeSel.indexOf(i);
+        const picked = order >= 0;
+        ctx.fillStyle = picked ? 'rgba(120,90,0,0.55)' : 'rgba(40,0,80,0.6)';
+        ctx.strokeStyle = picked ? '#ffdd00' : '#665588';
+        ctx.lineWidth = picked ? 3 : 1.5;
         ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 8); ctx.fill(); ctx.stroke();
         const wr = Math.min(r.h * 0.17, r.w * 0.17);
         drawWizard(r.x + r.w / 2, r.y + r.h * 0.45, wr, SKINS[i]);
         ctx.font = `${Math.floor(W * 0.026)}px Arial`;
         ctx.fillStyle = '#ddccff';
         ctx.fillText(skinName(i), r.x + r.w / 2, r.y + r.h * 0.94, r.w - 4);
+        if (picked) {
+            // Order badge
+            ctx.fillStyle = '#ffdd00';
+            ctx.beginPath(); ctx.arc(r.x + 12, r.y + 12, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.font = `bold ${Math.floor(W * 0.03)}px Arial`;
+            ctx.fillStyle = '#000000';
+            ctx.fillText(String(order + 1), r.x + 12, r.y + 17);
+        }
+    }
+
+    const pages = mergePageCount();
+    if (pages > 1) {
+        drawJokerBtn(getMergeArrowRect(-1), mergePage > 0 ? '#440088' : '#221133', '#aa66ff', '◀', 0.045);
+        drawJokerBtn(getMergeArrowRect(1), mergePage < pages - 1 ? '#440088' : '#221133', '#aa66ff', '▶', 0.045);
+        ctx.font = `bold ${Math.floor(W * 0.04)}px Arial`;
+        ctx.fillStyle = '#ddccff';
+        ctx.direction = 'ltr';
+        ctx.fillText(`${mergePage + 1} / ${pages}`, W / 2, H * 0.83);
+        ctx.direction = 'inherit';
     }
 
     drawJokerBtn(getShopBackRect(), '#440088', '#ffffff44', t('back'), 0.063);
@@ -1402,10 +1499,10 @@ function drawSkinMerge() {
 
 function handleSkinMergePoint(cx, cy) {
     if (hitBtn(getShopBackRect(), cx, cy)) { gameState = 'menuJoker'; return; }
+    if (hitBtn(getMergeClearRect(), cx, cy)) { mergeSel = []; return; }
     if (hitBtn(getMergeCreateRect(), cx, cy)) {
-        if (mergeA === null || mergeB === null || mergeA === mergeB) { flashMessage(t('mergePick'), false); return; }
-        if (SKINS.length - BASE_SKIN_COUNT >= MAX_CUSTOM_SKINS) { flashMessage(t('mergeMax'), false); return; }
-        SKINS.push(makeNameUnique(mergeSkins(mergeA, mergeB)));
+        if (mergeSel.length < 2) { flashMessage(t('mergePick'), false); return; }
+        SKINS.push(makeNameUnique(mergeSkins(mergeSel)));
         SKIN_PRICES.push(0);
         const idx = SKINS.length - 1;
         ownedSkins.push(idx);
@@ -1413,13 +1510,19 @@ function handleSkinMergePoint(cx, cy) {
         saveCustomSkins();
         saveSkinData();
         flashMessage(t('mergeCreated'), true);
-        mergeA = null; mergeB = null; mergeNext = 'A';
+        mergeSel = [];
         return;
     }
-    for (let i = 0; i < SKINS.length; i++) {
+    if (mergePageCount() > 1) {
+        if (hitBtn(getMergeArrowRect(-1), cx, cy)) { mergePage = Math.max(0, mergePage - 1); return; }
+        if (hitBtn(getMergeArrowRect(1), cx, cy)) { mergePage = Math.min(mergePageCount() - 1, mergePage + 1); return; }
+    }
+    const start = mergePage * MERGE_PER_PAGE, end = Math.min(SKINS.length, start + MERGE_PER_PAGE);
+    for (let i = start; i < end; i++) {
         if (!hitBtn(getMergePickRect(i), cx, cy)) continue;
-        if (mergeNext === 'A') { mergeA = i; mergeNext = 'B'; }
-        else { mergeB = i; mergeNext = 'A'; }
+        // Tap to add, tap again to remove
+        const at = mergeSel.indexOf(i);
+        if (at >= 0) mergeSel.splice(at, 1); else mergeSel.push(i);
         return;
     }
 }
@@ -1430,7 +1533,8 @@ function deleteCustomSkin(i) {
     ownedSkins = ownedSkins.filter(k => k !== i).map(k => (k > i ? k - 1 : k));
     if (selectedSkin === i) selectedSkin = 0;
     else if (selectedSkin > i) selectedSkin--;
-    mergeA = null; mergeB = null; mergeNext = 'A';
+    mergeSel = [];
+    mergePage = Math.min(mergePage, mergePageCount() - 1);
     saveCustomSkins();
     saveSkinData();
     shopPage = Math.min(shopPage, shopPageCount() - 1);
@@ -2061,7 +2165,7 @@ function mpMakeMonster(x, y, lvl) {
     return {
         x, y, r: (18 + lvl * 2.5) * (mp && mp.mode === 'solo' ? js('monsterSize') : 1), speed: 0.7 + lvl * 0.28,
         health: lvl * 2 + 6, maxHealth: lvl * 2 + 6, lvl,
-        wobble: Math.random() * Math.PI * 2, color: `hsl(${120 + lvl * 20}, 80%, 45%)`,
+        wobble: Math.random() * Math.PI * 2, color: joker.monsterColor || `hsl(${120 + lvl * 20}, 80%, 45%)`,
         personality: Math.floor(Math.random() * 4),
     };
 }
@@ -2485,7 +2589,7 @@ function mpTouchEnd(e) {
 
 // ---- DRAWING ----
 function mpDrawWorld(A, camX, camY, vw, vh) {
-    ctx.fillStyle = '#0d0020';
+    ctx.fillStyle = joker.bgColor || '#0d0020';
     ctx.fillRect(0, 0, vw, vh);
     ctx.strokeStyle = 'rgba(100, 50, 160, 0.18)';
     ctx.lineWidth = 1;
