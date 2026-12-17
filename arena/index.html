@@ -35,6 +35,8 @@ const STR = {
     win: 'ניצחון!', lose: 'הפסד', draw: 'תיקו', place: 'מקום', again: 'שוב', menu: 'תפריט',
     kills: 'הפלות', you: 'אתה', lang: 'English', ko: 'הפיל את', leader: 'מוביל',
     back: 'חוזר בעוד', over: 'סוף המשחק!', attack: 'התקפה', superL: 'סופר',
+    buy: 'קנה את', need: 'חסרים {n} גביעים', nextFighter: 'עוד {n} גביעים ל{name}', canBuy: 'אפשר לקנות את {name}!',
+    teamShort: 'קרב קבוצות', teamSub2: '3 נגד 3 · 10 הפלות', ffaSub2: '6 לוחמים · 7 הפלות',
     hintTouch: 'שמאל: לזוז · ימין: גרור, כוון ושחרר · נגיעה = ירייה אוטומטית',
     hintKeys: 'WASD לזוז · עכבר לכוון וללחוץ לירות · E או קליק ימני = סופר',
   },
@@ -45,6 +47,8 @@ const STR = {
     win: 'Victory!', lose: 'Defeat', draw: 'Draw', place: 'Place', again: 'Again', menu: 'Menu',
     kills: 'Takedowns', you: 'You', lang: 'עברית', ko: 'took down', leader: 'Leader',
     back: 'Back in', over: 'Game over!', attack: 'Attack', superL: 'Super',
+    buy: 'Buy', need: '{n} more trophies needed', nextFighter: '{n} more trophies for {name}', canBuy: 'You can buy {name}!',
+    teamShort: 'Team Battle', teamSub2: '3 vs 3 · 10 takedowns', ffaSub2: '6 fighters · 7 takedowns',
     hintTouch: 'Left: move · Right: drag, aim & release · Tap = auto-fire',
     hintKeys: 'WASD to move · Mouse to aim & click to fire · E or right-click = Super',
   },
@@ -55,12 +59,24 @@ const CHAR_TXT = {
     rocko: ['רוקו', 'גולם סלע חזק', '5 אבנים מטווח קרוב', 'סופר: מכה באדמה שהודפת את כולם'],
     pixie: ['פיקסי', 'פיה קופצנית', 'כוכב שקופץ מהקירות', 'סופר: ריפוי לכל החברים מסביב'],
     chili: ['צ\'ילי', 'פלפל מפוצץ', 'פצצה שעפה מעל קירות', 'סופר: מגה-פצצה ששוברת קירות'],
+    frost: ['פרוסט', 'יטי של קרח', '3 קרחונים שמאטים אויבים', 'סופר: פיצוץ קרח שמקפיא את כולם'],
+    volt: ['וולט', 'יצור חשמלי', 'ברק שקופץ לעוד 2 אויבים', 'סופר: סופת ברקים במקום שבחרת'],
+    kiwi: ['קיווי', 'נינג\'ה מהיר', '2 כוכבי נינג\'ה, טעינה מהירה', 'סופר: זינוק שפוגע בכל מי שבדרך'],
+    magma: ['מאגמה', 'דרקון לבה', 'להבות שעוברות דרך אויבים', 'סופר: טבעת אש מסביב + ריפוי'],
+    titan: ['טיטאן', 'רובוט ענק', 'צרור של 4 יריות', 'סופר: 6 טילים על האויבים'],
+    cosmo: ['קוסמו', 'חייזר מהחלל', 'כדור שרודף אחרי אויבים', 'סופר: חור שחור ששואב את כולם'],
   },
   en: {
     spark: ['Spark', 'Sniper robot', 'Long-range laser bolt', 'Super: giant beam through walls & enemies'],
     rocko: ['Rocko', 'Tough rock golem', '5 stones at close range', 'Super: ground slam that knocks everyone back'],
     pixie: ['Pixie', 'Bouncy fairy', 'Star that bounces off walls', 'Super: heals all nearby friends'],
     chili: ['Chili', 'Explosive pepper', 'Bomb that flies over walls', 'Super: mega-bomb that breaks walls'],
+    frost: ['Frost', 'Ice yeti', '3 ice shards that slow enemies', 'Super: ice blast that freezes everyone'],
+    volt: ['Volt', 'Electric critter', 'Lightning that jumps to 2 more enemies', 'Super: lightning storm where you aim'],
+    kiwi: ['Kiwi', 'Speedy ninja', '2 throwing stars, fast reload', 'Super: dash that hits everyone in the way'],
+    magma: ['Magma', 'Lava dragon', 'Flames that go through enemies', 'Super: ring of fire + heal'],
+    titan: ['Titan', 'Giant robot', 'Burst of 4 shots', 'Super: 6 rockets on the enemies'],
+    cosmo: ['Cosmo', 'Space alien', 'Orb that chases enemies', 'Super: black hole that pulls everyone in'],
   },
 };
 const BOT_NAMES = {
@@ -68,21 +84,47 @@ const BOT_NAMES = {
   en: ['Ziggy', 'Bolt', 'Mika', 'Toffee', 'Pip', 'Nova', 'Jet', 'Lulu', 'Koko', 'Dino', 'Zuzu', 'Bingo'],
 };
 
+// aim/sup: how the attack and super are aimed — 'line', 'cone', 'target' (thrown at a spot) or 'self' (around you)
 const CHARS = {
-  spark: { hp: 3000, speed: 175, reload: 1.4, range: 430, charge: 0.25, lob: false },
-  rocko: { hp: 5200, speed: 150, reload: 1.6, range: 230, charge: 0.07, lob: false },
-  pixie: { hp: 2600, speed: 180, reload: 1.3, range: 400, charge: 0.28, lob: false },
-  chili: { hp: 2800, speed: 160, reload: 1.8, range: 330, charge: 0.3,  lob: true  },
+  spark: { price: 0,   hp: 3000, speed: 175, reload: 1.4, range: 430, charge: 0.25, pspeed: 760, aim: 'line', aimW: 20, sup: 'line', supRange: 680, supW: 36 },
+  rocko: { price: 0,   hp: 5200, speed: 150, reload: 1.6, range: 230, charge: 0.07, pspeed: 560, aim: 'cone', spread: 0.3, sup: 'self', supRange: 175 },
+  pixie: { price: 0,   hp: 2600, speed: 180, reload: 1.3, range: 400, charge: 0.28, pspeed: 520, aim: 'line', aimW: 22, sup: 'self', supRange: 200 },
+  chili: { price: 0,   hp: 2800, speed: 160, reload: 1.8, range: 330, charge: 0.3,  pspeed: 0,   aim: 'target', aimR: 65, sup: 'target', supRange: 390, supR: 120 },
+  frost: { price: 15,  hp: 3600, speed: 170, reload: 1.3, range: 360, charge: 0.12, pspeed: 600, aim: 'cone', spread: 0.15, sup: 'self', supRange: 190 },
+  volt:  { price: 30,  hp: 3400, speed: 175, reload: 1.4, range: 400, charge: 0.25, pspeed: 800, aim: 'line', aimW: 20, sup: 'target', supRange: 450, supR: 130 },
+  kiwi:  { price: 50,  hp: 3500, speed: 205, reload: 0.9, range: 380, charge: 0.14, pspeed: 780, aim: 'cone', spread: 0.1, sup: 'line', supRange: 260, supW: 44 },
+  magma: { price: 80,  hp: 5400, speed: 160, reload: 1.5, range: 260, charge: 0.05, pspeed: 520, aim: 'cone', spread: 0.32, sup: 'self', supRange: 300 },
+  titan: { price: 120, hp: 6500, speed: 155, reload: 1.2, range: 420, charge: 0.08, pspeed: 820, aim: 'line', aimW: 24, sup: 'target', supRange: 420, supR: 150 },
+  cosmo: { price: 180, hp: 4800, speed: 180, reload: 1.2, range: 450, charge: 0.25, pspeed: 480, aim: 'line', aimW: 26, sup: 'target', supRange: 420, supR: 200 },
 };
 const CHAR_IDS = Object.keys(CHARS);
 
 let lang = localStorage.getItem('arena_lang') === 'en' ? 'en' : 'he';
 let trophies = Math.max(0, parseInt(localStorage.getItem('arena_trophies'), 10) || 0);
-let myChar = CHARS[localStorage.getItem('arena_char')] ? localStorage.getItem('arena_char') : 'spark';
-function t(k) { return STR[lang][k]; }
+let owned;
+try { owned = JSON.parse(localStorage.getItem('arena_owned')); } catch (e) { owned = null; }
+if (!Array.isArray(owned)) owned = [];
+owned = CHAR_IDS.filter(id => CHARS[id].price === 0 || owned.includes(id));
+let myChar = owned.includes(localStorage.getItem('arena_char')) ? localStorage.getItem('arena_char') : 'spark';
+let viewChar = myChar;
+function saveOwned() { localStorage.setItem('arena_owned', JSON.stringify(owned)); localStorage.setItem('arena_trophies', trophies); }
+function buyChar(id) {
+  if (owned.includes(id) || trophies < CHARS[id].price) return;
+  trophies -= CHARS[id].price;
+  owned.push(id);
+  myChar = id; localStorage.setItem('arena_char', id);
+  saveOwned();
+}
+function nextLocked() { return CHAR_IDS.find(id => !owned.includes(id)); }
+function t(k, vars) {
+  let s = STR[lang][k];
+  if (vars) for (const v in vars) s = s.replace('{' + v + '}', vars[v]);
+  return s;
+}
 function setLang(l) {
   lang = l; localStorage.setItem('arena_lang', l);
   document.documentElement.dir = l === 'he' ? 'rtl' : 'ltr';
+  cv.setAttribute('dir', l === 'he' ? 'rtl' : 'ltr');
   document.documentElement.lang = l;
   document.title = t('title');
 }
@@ -152,7 +194,7 @@ const GOAL = { team: 10, ffa: 7 };
 const DURATION = 150;
 const TEAM_COL = ['#3d8bff', '#ff4d4d'];
 let state = 'menu', mode = 'team';
-let brawlers = [], projs = [], lobs = [], parts = [], pops = [], rings = [], feed = [];
+let brawlers = [], projs = [], lobs = [], parts = [], pops = [], rings = [], feed = [], zones = [], zaps = [];
 let score = [], timeLeft = 0, gameT = 0, endT = 0, result = null, me = null, shake = 0;
 const cam = { x: WW / 2, y: WH / 2, s: 1 };
 let buttons = [];
@@ -167,15 +209,18 @@ function newBrawler(char, team, spawn, bot, name) {
     alive: true, respawnT: 0, shield: 1.5, lastAtk: -9, lastHurt: -9, reveal: 0, kills: 0,
     mx: 0, my: 0, vx: 0, vy: 0, face: team === 0 ? -Math.PI / 2 : Math.PI / 2, anim: 0,
     thinkT: Math.random() * 0.3, strafe: Math.random() < 0.5 ? 1 : -1, goal: null,
-    stuckAcc: 0, stuckT: 0, stuckDir: { x: 0, y: 0 }, inBush: false, aiming: false, flash: 0 };
+    stuckAcc: 0, stuckT: 0, stuckDir: { x: 0, y: 0 }, inBush: false, aiming: false, flash: 0,
+    slowT: 0, frozenT: 0, dashT: 0, dashDir: { x: 0, y: 0 }, dashHit: null, burstN: 0, burstT: 0, burstAng: 0 };
 }
 
 function startGame(m) {
   mode = m; buildMap();
-  brawlers = []; projs = []; lobs = []; parts = []; pops = []; rings = []; feed = [];
+  brawlers = []; projs = []; lobs = []; parts = []; pops = []; rings = []; feed = []; zones = []; zaps = [];
   timeLeft = DURATION; gameT = 0; endT = 0; result = null; shake = 0;
   const names = shuffle(BOT_NAMES[lang].slice());
-  const randChar = () => CHAR_IDS[Math.floor(Math.random() * CHAR_IDS.length)];
+  // bots use the fighters you own plus the next one you can buy
+  const pool = nextLocked() ? [...owned, nextLocked()] : CHAR_IDS;
+  const randChar = () => pool[Math.floor(Math.random() * pool.length)];
   if (m === 'team') {
     score = [0, 0];
     for (let tm = 0; tm < 2; tm++) for (let i = 0; i < 3; i++) {
@@ -211,27 +256,65 @@ function visibleTo(target, team) {
 function addProj(b, ang, o) {
   projs.push({ x: b.x + Math.cos(ang) * 18, y: b.y + Math.sin(ang) * 18, vx: Math.cos(ang) * o.speed, vy: Math.sin(ang) * o.speed,
     trav: 0, range: o.range, dmg: o.dmg, r: o.r, kind: o.kind, team: b.team, owner: b, bounces: o.bounces || 0,
-    pierce: !!o.pierce, wallPierce: !!o.wallPierce, isSuper: !!o.isSuper, hit: new Set(), spin: 0 });
+    pierce: !!o.pierce, wallPierce: !!o.wallPierce, isSuper: !!o.isSuper, hit: new Set(), spin: 0,
+    slow: o.slow || 0, chain: o.chain || 0, homing: o.homing || 0 });
 }
-function addLob(b, ang, d, o) {
-  lobs.push({ x0: b.x, y0: b.y, x1: b.x + Math.cos(ang) * d, y1: b.y + Math.sin(ang) * d, t: 0, T: o.time,
+function addLobXY(b, x1, y1, o) {
+  lobs.push({ x0: b.x, y0: b.y, x1, y1, t: 0, T: o.time, kind: o.kind || 'bomb',
     dmg: o.dmg, radius: o.radius, team: b.team, owner: b, isSuper: !!o.isSuper, breakWalls: !!o.breakWalls });
 }
+function addLob(b, ang, d, o) { addLobXY(b, b.x + Math.cos(ang) * d, b.y + Math.sin(ang) * d, o); }
+const clampD = (d, max) => Math.max(60, Math.min(d, max));
 function markAttack(b, ang) { b.lastAtk = gameT; b.reveal = 1; b.face = ang; b.flash = 0.12; }
 
 function attack(b, ang, d) {
-  if (!b.alive || b.ammo < 1 || endT) return;
+  if (!b.alive || b.ammo < 1 || endT || b.frozenT > 0 || b.dashT > 0) return;
   b.ammo -= 1; markAttack(b, ang);
   const C = CHARS[b.char];
   if (b.char === 'spark') addProj(b, ang, { speed: 760, range: C.range, dmg: 900, r: 9, kind: 'bolt' });
   else if (b.char === 'rocko') for (let i = -2; i <= 2; i++) addProj(b, ang + i * 0.13, { speed: 560, range: C.range, dmg: 330, r: 7, kind: 'pellet' });
   else if (b.char === 'pixie') addProj(b, ang, { speed: 520, range: C.range, dmg: 700, r: 11, kind: 'star', bounces: 2 });
-  else if (b.char === 'chili') addLob(b, ang, Math.max(60, Math.min(d, C.range)), { dmg: 1000, radius: 65, time: 0.6 });
+  else if (b.char === 'chili') addLob(b, ang, clampD(d, C.range), { dmg: 1000, radius: 65, time: 0.6 });
+  else if (b.char === 'frost') for (let i = -1; i <= 1; i++) addProj(b, ang + i * 0.12, { speed: 600, range: C.range, dmg: 420, r: 9, kind: 'ice', slow: 1.2 });
+  else if (b.char === 'volt') addProj(b, ang, { speed: 800, range: C.range, dmg: 1000, r: 9, kind: 'zap', chain: 2 });
+  else if (b.char === 'kiwi') for (const o of [-0.08, 0.08]) addProj(b, ang + o, { speed: 780, range: C.range, dmg: 520, r: 9, kind: 'shuriken' });
+  else if (b.char === 'magma') for (let i = 0; i < 8; i++)
+    addProj(b, ang + (Math.random() - 0.5) * 0.6, { speed: 420 + Math.random() * 200, range: C.range * (0.8 + Math.random() * 0.2), dmg: 260, r: 9, kind: 'fire', pierce: true });
+  else if (b.char === 'titan') { b.burstN = 4; b.burstT = 0; b.burstAng = ang; }
+  else if (b.char === 'cosmo') addProj(b, ang, { speed: 480, range: C.range * 1.3, dmg: 1150, r: 12, kind: 'orb', homing: 3 });
 }
 
 function useSuper(b, ang, d) {
-  if (!b.alive || b.super < 1 || endT) return;
+  if (!b.alive || b.super < 1 || endT || b.frozenT > 0 || b.dashT > 0) return;
   b.super = 0; markAttack(b, ang);
+  const C = CHARS[b.char];
+  if (b.char === 'frost') {
+    rings.push({ x: b.x, y: b.y, r0: 20, r1: C.supRange, life: 0.5, max: 0.5, color: '#bfefff', w: 14 });
+    burst(b.x, b.y, '#dff6ff', 34, 280);
+    for (const o of brawlers) if (o.alive && isEnemy(b, o) && dist(b, o) < C.supRange) { hurt(o, 900, b); if (o.alive) o.frozenT = 1.6; }
+    return;
+  }
+  if (b.char === 'volt') { addLob(b, ang, clampD(d, C.supRange), { dmg: 2000, radius: C.supR, time: 0.8, isSuper: true, kind: 'storm' }); return; }
+  if (b.char === 'kiwi') { b.dashT = 0.25; b.dashDir = { x: Math.cos(ang), y: Math.sin(ang) }; b.dashHit = new Set(); return; }
+  if (b.char === 'magma') {
+    for (let i = 0; i < 16; i++) addProj(b, i / 16 * Math.PI * 2, { speed: 520, range: C.supRange, dmg: 600, r: 12, kind: 'fire', pierce: true, isSuper: true });
+    const h = Math.min(1500, b.maxHp - b.hp); b.hp += h;
+    if (h > 0) pops.push({ x: b.x, y: b.y - 34, text: '+' + Math.round(h), color: '#5f5', life: 1 });
+    return;
+  }
+  if (b.char === 'titan') {
+    const D = clampD(d, C.supRange), tx = b.x + Math.cos(ang) * D, ty = b.y + Math.sin(ang) * D;
+    for (let i = 0; i < 6; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * (C.supR - 40);
+      addLobXY(b, tx + Math.cos(a) * r, ty + Math.sin(a) * r, { dmg: 1100, radius: 70, time: 0.55 + i * 0.12, isSuper: true, kind: 'rocket' });
+    }
+    return;
+  }
+  if (b.char === 'cosmo') {
+    const D = clampD(d, C.supRange);
+    zones.push({ x: b.x + Math.cos(ang) * D, y: b.y + Math.sin(ang) * D, r: C.supR, life: 2.5, max: 2.5, team: b.team, owner: b, tick: 0 });
+    return;
+  }
   if (b.char === 'spark') {
     addProj(b, ang, { speed: 950, range: 680, dmg: 1500, r: 18, kind: 'beam', pierce: true, wallPierce: true, isSuper: true });
   } else if (b.char === 'rocko') {
@@ -253,14 +336,14 @@ function useSuper(b, ang, d) {
     for (const o of brawlers) if (o.alive && isEnemy(b, o) && dist(b, o) < 200) hurt(o, 500, b);
     burst(b.x, b.y, '#ffd6f5', 30, 200);
   } else if (b.char === 'chili') {
-    addLob(b, ang, Math.max(60, Math.min(d, CHARS.chili.range + 60)), { dmg: 1800, radius: 120, time: 0.9, isSuper: true, breakWalls: true });
+    addLob(b, ang, clampD(d, C.supRange), { dmg: 1800, radius: C.supR, time: 0.9, isSuper: true, breakWalls: true });
   }
 }
 
 function charge(b, n = 1) { if (b) b.super = Math.min(1, b.super + CHARS[b.char].charge * n); }
 
 function hurt(o, dmg, src) {
-  if (!o.alive || endT) return;
+  if (!o.alive || endT || o.dashT > 0) return;
   if (o.shield > 0) { pops.push({ x: o.x, y: o.y - 34, text: '🛡', color: '#fff', life: 0.5 }); return; }
   o.hp -= dmg; o.lastHurt = gameT; o.reveal = Math.max(o.reveal, 0.8); o.flash = 0.15;
   pops.push({ x: o.x + (Math.random() - 0.5) * 20, y: o.y - 34, text: String(dmg), color: o === me ? '#ff6b6b' : '#fff', life: 0.8 });
@@ -293,6 +376,7 @@ function respawn(b) {
   }
   [b.x, b.y] = tileCenter(sp);
   b.hp = b.maxHp; b.alive = true; b.shield = 1.5; b.ammo = 3; b.goal = null;
+  b.slowT = b.frozenT = b.dashT = b.burstN = 0;
 }
 
 function burst(x, y, color, n, sp) {
@@ -307,6 +391,10 @@ function explode(l) {
   burst(l.x1, l.y1, '#ff9a30', l.isSuper ? 50 : 24, l.isSuper ? 360 : 220);
   burst(l.x1, l.y1, '#555', 12, 140);
   if (l.isSuper) shake = Math.max(shake, 0.3);
+  if (l.kind === 'storm') for (let k = 0; k < 4; k++) {
+    const a = Math.random() * Math.PI * 2, r = Math.random() * l.radius * 0.8;
+    zaps.push({ x1: l.x1 + Math.cos(a) * r, y1: l.y1 + Math.sin(a) * r - 260, x2: l.x1 + Math.cos(a) * r, y2: l.y1 + Math.sin(a) * r, life: 0.35 });
+  }
   let hits = 0;
   for (const o of brawlers) if (o.alive && o.team !== l.team && Math.hypot(o.x - l.x1, o.y - l.y1) < l.radius + o.r) { hurt(o, l.dmg, l.owner); hits++; }
   if (!l.isSuper && hits) charge(l.owner, hits);
@@ -340,21 +428,35 @@ function endGame() {
 // ================= AI =================
 function autoAim(b, forSuper) {
   const C = CHARS[b.char];
-  const reach = forSuper && b.char === 'spark' ? 680 : C.range * 1.15;
+  const reach = forSuper ? (C.sup === 'self' ? C.supRange : C.supRange * 1.1) : C.range * 1.15;
   let best = null, bd = 1e9;
   for (const o of brawlers) if (o.alive && isEnemy(b, o) && visibleTo(o, b.team)) {
     const d = dist(b, o);
     if (d < bd && d < reach) { bd = d; best = o; }
   }
-  if (!best) return { ang: b.face, dist: C.range };
+  if (!best) return { ang: b.face, dist: forSuper ? C.supRange : C.range };
   return aimAt(b, best, 0);
 }
 function aimAt(b, o, err) {
-  const speed = { spark: 760, rocko: 560, pixie: 520, chili: 0 }[b.char];
+  const C = CHARS[b.char];
   const d = dist(b, o);
-  const lead = b.char === 'chili' ? 0.6 : d / speed;
+  const lead = C.aim === 'target' ? 0.6 : d / C.pspeed;
   const tx = o.x + o.vx * lead * 0.8, ty = o.y + o.vy * lead * 0.8;
   return { ang: Math.atan2(ty - b.y, tx - b.x) + (Math.random() - 0.5) * err, dist: Math.hypot(tx - b.x, ty - b.y) };
+}
+const AI_WANT = { rocko: 110, magma: 130, kiwi: 240, frost: 150 };
+const AI_REACH = { rocko: 215, magma: 245 };
+function botWantsSuper(b, d) {
+  const C = CHARS[b.char], low = b.hp < b.maxHp * 0.6;
+  switch (b.char) {
+    case 'pixie': return low || d < 180;
+    case 'magma': return low || d < 230;
+    case 'rocko': return d < 150;
+    case 'frost': return d < 185;
+    case 'kiwi': return d < 240;
+    case 'spark': return d < 600;
+    default: return d < C.supRange;
+  }
 }
 
 function botThink(b) {
@@ -366,17 +468,16 @@ function botThink(b) {
   }
   let mx = 0, my = 0;
   if (best) {
-    const want = b.char === 'rocko' ? 110 : C.range * 0.7;
+    const want = AI_WANT[b.char] || C.range * 0.7;
     const dx = best.x - b.x, dy = best.y - b.y, d = bd || 1;
     let fwd = d > want + 30 ? 1 : d < want - 60 ? -1 : 0;
-    if (b.hp < b.maxHp * 0.3 && b.char !== 'rocko' && d < C.range) fwd = -1;
+    if (b.hp < b.maxHp * 0.3 && !AI_REACH[b.char] && d < C.range) fwd = -1;
     if (Math.random() < 0.08) b.strafe *= -1;
     mx = dx / d * fwd - dy / d * b.strafe * 0.7;
     my = dy / d * fwd + dx / d * b.strafe * 0.7;
-    const inRange = d < (b.char === 'rocko' ? 215 : C.range * 0.95);
-    const clear = C.lob || lineClear(b.x, b.y, best.x, best.y);
-    if (b.super >= 1 && ((b.char === 'pixie' && (b.hp < b.maxHp * 0.6 || d < 180)) || (b.char === 'rocko' && d < 150) ||
-        (b.char === 'spark' && d < 600) || (b.char === 'chili' && inRange))) {
+    const inRange = d < (AI_REACH[b.char] || C.range * 0.95);
+    const clear = C.aim === 'target' || lineClear(b.x, b.y, best.x, best.y);
+    if (b.super >= 1 && botWantsSuper(b, d)) {
       const a = aimAt(b, best, 0.1); useSuper(b, a.ang, a.dist);
     } else if (inRange && clear && b.ammo >= 1 && Math.random() < 0.45) {
       const a = aimAt(b, best, 0.25); attack(b, a.ang, a.dist);
@@ -398,18 +499,41 @@ function updateBrawler(b, dt) {
   b.reveal = Math.max(0, b.reveal - dt);
   b.shield = Math.max(0, b.shield - dt);
   b.flash = Math.max(0, b.flash - dt);
+  b.slowT = Math.max(0, b.slowT - dt);
   if (gameT - Math.max(b.lastAtk, b.lastHurt) > 3 && b.hp < b.maxHp) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.13 * dt);
+  if (b.burstN > 0) {
+    b.burstT -= dt;
+    if (b.burstT <= 0) {
+      addProj(b, b.burstAng + (Math.random() - 0.5) * 0.08, { speed: 820, range: C.range, dmg: 420, r: 7, kind: 'bullet' });
+      b.burstN--; b.burstT = 0.07;
+    }
+  }
+  if (b.frozenT > 0) { b.frozenT -= dt; b.vx = b.vy = 0; b.inBush = isBush(b.x, b.y); return; }
+  if (b.dashT > 0) {
+    b.dashT -= dt;
+    const ox = b.x, oy = b.y;
+    moveEnt(b, b.dashDir.x * 1040 * dt, b.dashDir.y * 1040 * dt);
+    b.vx = (b.x - ox) / dt; b.vy = (b.y - oy) / dt;
+    b.face = Math.atan2(b.dashDir.y, b.dashDir.x);
+    parts.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.3, color: '#7ac943', size: 10 });
+    for (const o of brawlers) if (o.alive && isEnemy(b, o) && !b.dashHit.has(o) && dist(b, o) < b.r + o.r + 14) {
+      b.dashHit.add(o); hurt(o, 1400, b); burst(o.x, o.y, '#d9f0a0', 10, 200);
+    }
+    b.inBush = isBush(b.x, b.y);
+    return;
+  }
   if (b.bot) { b.thinkT -= dt; if (b.thinkT <= 0) { b.thinkT = 0.15 + Math.random() * 0.15; botThink(b); } }
   let mx = b.mx, my = b.my;
   if (b.bot && b.stuckT > 0) { mx = b.stuckDir.x; my = b.stuckDir.y; b.stuckT -= dt; }
   let l = Math.hypot(mx, my);
   if (l > 1) { mx /= l; my /= l; l = 1; }
   const ox = b.x, oy = b.y;
-  moveEnt(b, mx * C.speed * dt, my * C.speed * dt);
+  const sp = C.speed * (b.slowT > 0 ? 0.55 : 1);
+  moveEnt(b, mx * sp * dt, my * sp * dt);
   b.vx = (b.x - ox) / dt; b.vy = (b.y - oy) / dt;
   if (l > 0.1 && !b.aiming && gameT - b.lastAtk > 0.3) b.face = Math.atan2(my, mx);
   if (b.bot) {
-    if (l > 0.3 && Math.hypot(b.x - ox, b.y - oy) < C.speed * dt * 0.3) {
+    if (l > 0.3 && Math.hypot(b.x - ox, b.y - oy) < sp * dt * 0.3) {
       b.stuckAcc += dt;
       if (b.stuckAcc > 0.25) {
         const a = Math.atan2(my, mx) + (Math.random() < 0.5 ? 1 : -1) * (Math.PI / 2 + (Math.random() - 0.5) * 0.6);
@@ -424,6 +548,20 @@ function updateBrawler(b, dt) {
 function updateProjs(dt) {
   for (const p of projs) {
     p.spin += dt * 12;
+    if (p.homing) {
+      let best = null, bd = 400;
+      for (const o of brawlers) if (o.alive && o.team !== p.team && visibleTo(o, p.team)) {
+        const d = Math.hypot(o.x - p.x, o.y - p.y);
+        if (d < bd) { bd = d; best = o; }
+      }
+      if (best) {
+        const cur = Math.atan2(p.vy, p.vx), want = Math.atan2(best.y - p.y, best.x - p.x);
+        const diff = ((want - cur) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+        const turn = Math.max(-p.homing * dt, Math.min(p.homing * dt, diff)), sp = Math.hypot(p.vx, p.vy);
+        p.vx = Math.cos(cur + turn) * sp; p.vy = Math.sin(cur + turn) * sp;
+      }
+      if (Math.random() < 0.5) parts.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.3, color: '#c58aff', size: 5 });
+    }
     const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
     if (!p.wallPierce && isWall(nx, ny)) {
       if (p.bounces > 0) {
@@ -447,6 +585,12 @@ function updateProjs(dt) {
         p.hit.add(o);
         hurt(o, p.dmg, p.owner);
         if (!p.isSuper) charge(p.owner);
+        if (p.slow && o.alive) o.slowT = Math.max(o.slowT, p.slow);
+        if (p.chain) {
+          const near = brawlers.filter(q => q !== o && q.alive && q.team !== p.team && dist(q, o) < 170)
+            .sort((a, b) => dist(a, o) - dist(b, o)).slice(0, p.chain);
+          for (const q of near) { zaps.push({ x1: o.x, y1: o.y, x2: q.x, y2: q.y, life: 0.3 }); hurt(q, 600, p.owner); }
+        }
         if (!p.pierce) { p.dead = true; break; }
       }
     }
@@ -469,7 +613,26 @@ function update(dt) {
     updateProjs(dt);
     for (const l of lobs) { l.t += dt; if (l.t >= l.T) { l.dead = true; explode(l); } }
     lobs = lobs.filter(l => !l.dead);
+    for (const z of zones) {
+      z.life -= dt; z.tick -= dt;
+      const doTick = z.tick <= 0;
+      if (doTick) z.tick = 0.25;
+      for (const o of brawlers) {
+        if (!o.alive || o.team === z.team) continue;
+        const dx = z.x - o.x, dy = z.y - o.y, d = Math.hypot(dx, dy);
+        if (d > z.r) continue;
+        if (d > 8) moveEnt(o, dx / d * 140 * dt, dy / d * 140 * dt);
+        if (doTick) hurt(o, 175, z.owner);
+      }
+      if (Math.random() < 0.6) {
+        const a = Math.random() * Math.PI * 2;
+        parts.push({ x: z.x + Math.cos(a) * z.r, y: z.y + Math.sin(a) * z.r, vx: -Math.cos(a) * z.r * 1.6, vy: -Math.sin(a) * z.r * 1.6, life: 0.5, color: '#b070ff', size: 4 });
+      }
+    }
+    zones = zones.filter(z => z.life > 0);
   }
+  for (const z of zaps) z.life -= dt;
+  zaps = zaps.filter(z => z.life > 0);
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt; }
   parts = parts.filter(p => p.life > 0);
   for (const p of pops) { p.y -= 40 * dt; p.life -= dt; }
@@ -529,7 +692,8 @@ function mouseAim() {
 function stickAim(s, forSuper) {
   const dx = s.cx - s.ox, dy = s.cy - s.oy, l = Math.hypot(dx, dy);
   if (l <= 20) return autoAim(me, forSuper);
-  const range = forSuper && me.char === 'chili' ? CHARS.chili.range + 60 : CHARS[me.char].range;
+  const C = CHARS[me.char];
+  const range = forSuper ? C.supRange : C.range;
   return { ang: Math.atan2(dy, dx), dist: Math.max(60, range * Math.min(1, l / AIM_R)) };
 }
 const inRect = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
@@ -668,6 +832,103 @@ function drawChar(id, x, y, r, face, anim) {
     }
     ctx.strokeStyle = '#5a0a05'; ctx.lineWidth = r * 0.08;
     ctx.beginPath(); ctx.arc(0, r * 0.15 + bob, r * 0.3, 0.2, Math.PI - 0.2); ctx.stroke();
+  } else if (id === 'frost') {
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(face);
+    ctx.fillStyle = '#bfe8ff'; ctx.strokeStyle = '#5aa0d0'; ctx.lineWidth = r * 0.06;
+    ctx.beginPath(); ctx.moveTo(r * 0.45, 0); ctx.lineTo(0, r * 0.18); ctx.lineTo(-r * 0.25, 0); ctx.lineTo(0, -r * 0.18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = r * 0.08;
+    ctx.fillStyle = '#d8c8a0';
+    for (const sx of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(sx * r * 0.45, -r * 0.7 + bob); ctx.lineTo(sx * r * 0.8, -r * 1.2 + bob); ctx.lineTo(sx * r * 0.2, -r * 0.85 + bob); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#f4f8ff'; ctx.strokeStyle = '#9ab8d0';
+    ctx.beginPath();
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, rad = r * (k % 2 ? 0.9 : 1.03); ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad + bob); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8fc8ee'; ctx.beginPath(); ctx.ellipse(0, -r * 0.05 + bob, r * 0.6, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+    eyes(r * 0.24, -r * 0.17 + bob, r * 0.15, face, r);
+    ctx.fillStyle = '#2a4a6a'; rr(-r * 0.28, r * 0.12 + bob, r * 0.56, r * 0.16, r * 0.06); ctx.fill();
+    ctx.fillStyle = '#fff';
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * r * 0.2, r * 0.12 + bob); ctx.lineTo(sx * r * 0.12, r * 0.24 + bob); ctx.lineTo(sx * r * 0.04, r * 0.12 + bob); ctx.fill(); }
+  } else if (id === 'volt') {
+    ctx.shadowColor = '#ffe14a'; ctx.shadowBlur = r * 0.6;
+    ctx.fillStyle = '#9ff'; circle(hx, hy, r * 0.22); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffd83a'; ctx.strokeStyle = '#b08a00';
+    ctx.beginPath();
+    for (let k = 0; k < 7; k++) { const a = -Math.PI * 0.85 + k * Math.PI * 0.7 / 6; ctx.lineTo(Math.cos(a) * r * (k % 2 ? 0.95 : 1.3), Math.sin(a) * r * (k % 2 ? 0.95 : 1.3) + bob); }
+    ctx.closePath(); ctx.fill();
+    rr(-r * 0.8, -r * 0.85 + bob, r * 1.6, r * 1.75, r * 0.45); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff8a00';
+    ctx.beginPath(); ctx.moveTo(r * 0.1, r * 0.05 + bob); ctx.lineTo(-r * 0.25, r * 0.5 + bob); ctx.lineTo(0, r * 0.5 + bob);
+    ctx.lineTo(-r * 0.1, r * 0.8 + bob); ctx.lineTo(r * 0.28, r * 0.35 + bob); ctx.lineTo(r * 0.03, r * 0.35 + bob); ctx.closePath(); ctx.fill();
+    eyes(r * 0.3, -r * 0.3 + bob, r * 0.19, face, r);
+  } else if (id === 'kiwi') {
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(anim * 6);
+    ctx.fillStyle = '#c8ccd4'; ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rad = i % 2 ? r * 0.1 : r * 0.35; ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    const back = face + Math.PI;
+    ctx.strokeStyle = '#e02020'; ctx.lineWidth = r * 0.14;
+    ctx.beginPath(); ctx.moveTo(0, -r * 0.4 + bob);
+    ctx.quadraticCurveTo(Math.cos(back) * r * 1.2, Math.sin(back) * r * 1.2 - r * 0.4 + bob + Math.sin(anim * 12) * r * 0.2, Math.cos(back) * r * 1.6, Math.sin(back) * r * 1.6 - r * 0.2 + bob);
+    ctx.stroke();
+    ctx.lineWidth = r * 0.09;
+    ctx.fillStyle = '#8a5a2b'; ctx.strokeStyle = '#5a3a1a'; circle(0, bob, r * 0.95); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7ac943'; ctx.beginPath(); ctx.ellipse(0, r * 0.08 + bob, r * 0.72, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d9f0a0'; circle(0, r * 0.25 + bob, r * 0.22); ctx.fill();
+    ctx.fillStyle = '#222';
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; ctx.beginPath(); ctx.ellipse(Math.cos(a) * r * 0.36, r * 0.25 + Math.sin(a) * r * 0.36 + bob, r * 0.04, r * 0.08, a, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#e02020'; rr(-r * 0.9, -r * 0.55 + bob, r * 1.8, r * 0.3, r * 0.1); ctx.fill();
+    eyes(r * 0.3, -r * 0.4 + bob, r * 0.12, face, r);
+  } else if (id === 'magma') {
+    ctx.fillStyle = '#b02a10';
+    for (const sx of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(sx * r * 0.6, -r * 0.2 + bob); ctx.lineTo(sx * r * 1.35, -r * 0.7 + bob + Math.sin(anim * 10) * r * 0.1);
+      ctx.lineTo(sx * r * 1.2, r * 0.1 + bob); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#ff7a1a'; ctx.strokeStyle = '#b03a00'; circle(0, bob, r * 0.88); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd36a'; ctx.beginPath(); ctx.ellipse(0, r * 0.35 + bob, r * 0.5, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff2c8';
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * r * 0.3, -r * 0.75 + bob); ctx.lineTo(sx * r * 0.5, -r * 1.2 + bob); ctx.lineTo(sx * r * 0.55, -r * 0.65 + bob); ctx.fill(); }
+    eyes(r * 0.3, -r * 0.3 + bob, r * 0.17, face, r);
+    const sxn = Math.cos(face) * r * 0.42, syn = Math.sin(face) * r * 0.3 + r * 0.05 + bob;
+    ctx.fillStyle = '#ff9a3a'; circle(sxn, syn, r * 0.3); ctx.fill();
+    ctx.fillStyle = '#6a1a00'; circle(sxn - r * 0.1, syn, r * 0.05); ctx.fill(); circle(sxn + r * 0.1, syn, r * 0.05); ctx.fill();
+    ctx.fillStyle = 'rgba(255,200,40,0.85)'; circle(hx * 1.15, hy * 1.15, r * (0.15 + Math.random() * 0.1)); ctx.fill();
+  } else if (id === 'titan') {
+    ctx.save(); ctx.translate(Math.cos(face) * r * 0.5, Math.sin(face) * r * 0.5 + bob); ctx.rotate(face);
+    ctx.fillStyle = '#2f343a'; rr(0, -r * 0.2, r * 0.9, r * 0.4, r * 0.1); ctx.fill();
+    ctx.fillStyle = '#555c66'; ctx.fillRect(r * 0.6, -r * 0.14, r * 0.4, r * 0.08); ctx.fillRect(r * 0.6, r * 0.06, r * 0.4, r * 0.08);
+    ctx.restore();
+    ctx.fillStyle = '#6b7480'; ctx.strokeStyle = '#2f343a';
+    rr(-r * 0.95, -r * 0.85 + bob, r * 1.9, r * 1.75, r * 0.25); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8a929c';
+    circle(-r * 0.95, -r * 0.5 + bob, r * 0.36); ctx.fill(); ctx.stroke();
+    circle(r * 0.95, -r * 0.5 + bob, r * 0.36); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1a1d22'; rr(-r * 0.62, -r * 0.55 + bob, r * 1.24, r * 0.36, r * 0.12); ctx.fill();
+    ctx.shadowColor = '#f33'; ctx.shadowBlur = r * 0.5;
+    ctx.fillStyle = '#ff3030'; rr(-r * 0.5 + Math.cos(face) * r * 0.1, -r * 0.47 + bob, r * 1.0, r * 0.18, r * 0.08); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#4a525c'; ctx.lineWidth = r * 0.07;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-r * 0.4, r * (0.1 + i * 0.18) + bob); ctx.lineTo(r * 0.4, r * (0.1 + i * 0.18) + bob); ctx.stroke(); }
+  } else if (id === 'cosmo') {
+    ctx.shadowColor = '#b070ff'; ctx.shadowBlur = r * 0.6;
+    ctx.fillStyle = '#9a4aff'; circle(hx, hy, r * 0.24); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#e8e8f8'; ctx.strokeStyle = '#8a8ab0';
+    ctx.beginPath(); ctx.ellipse(0, r * 0.4 + bob, r * 0.78, r * 0.58, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff8a2a'; circle(0, r * 0.45 + bob, r * 0.12); ctx.fill();
+    ctx.strokeStyle = '#8a8ab0'; ctx.lineWidth = r * 0.07;
+    ctx.beginPath(); ctx.moveTo(0, -r * 0.85 + bob); ctx.lineTo(r * 0.15, -r * 1.25 + bob); ctx.stroke();
+    ctx.fillStyle = '#ff5ad0'; circle(r * 0.15, -r * 1.28 + bob, r * 0.12); ctx.fill();
+    ctx.fillStyle = '#7dff9a'; circle(0, -r * 0.22 + bob, r * 0.52); ctx.fill();
+    ctx.fillStyle = '#111';
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * r * 0.2 + Math.cos(face) * r * 0.05, -r * 0.25 + bob, r * 0.13, r * 0.2, sx * 0.4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = 'rgba(170,220,255,0.3)'; ctx.strokeStyle = '#c0d0ff'; ctx.lineWidth = r * 0.08;
+    circle(0, -r * 0.22 + bob, r * 0.7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(-r * 0.3, -r * 0.5 + bob, r * 0.12, r * 0.2, 0.6, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
@@ -716,6 +977,19 @@ function drawWorld() {
     ctx.fillStyle = l.team === me.team ? 'rgba(80,160,255,0.15)' : 'rgba(255,60,60,0.18)';
     circle(l.x1, l.y1, l.radius); ctx.fill(); ctx.stroke();
   }
+  // black holes
+  for (const z of zones) {
+    const a = Math.min(1, z.life * 2, (z.max - z.life) * 4);
+    ctx.globalAlpha = a;
+    const g = ctx.createRadialGradient(z.x, z.y, 0, z.x, z.y, z.r);
+    g.addColorStop(0, '#000'); g.addColorStop(0.3, '#2a0050'); g.addColorStop(1, 'rgba(120,40,200,0)');
+    ctx.fillStyle = g; circle(z.x, z.y, z.r); ctx.fill();
+    ctx.strokeStyle = '#c58aff'; ctx.lineWidth = 3;
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r * (0.3 + k * 0.22), gameT * 4 + k * 2, gameT * 4 + k * 2 + 1.6); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
   // bushes (under)
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (grid[r][c] === 'b') {
     ctx.fillStyle = '#3f8a2e'; ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
@@ -729,7 +1003,12 @@ function drawWorld() {
     ctx.globalAlpha = b.inBush ? 0.55 : 1;
     drawChar(b.char, b.x, b.y, b.r, b.face, b.anim);
     if (b.flash > 0) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff'; circle(b.x, b.y, b.r); ctx.fill(); }
+    if (b.frozenT > 0) {
+      ctx.globalAlpha = 0.55; ctx.fillStyle = '#bfefff'; rr(b.x - b.r - 6, b.y - b.r - 10, b.r * 2 + 12, b.r * 2 + 16, 6); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
     ctx.globalAlpha = 1;
+    if (b.slowT > 0) { ctx.strokeStyle = 'rgba(140,210,255,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]); circle(b.x, b.y, b.r + 5); ctx.stroke(); ctx.setLineDash([]); }
     if (b.shield > 0) { ctx.strokeStyle = 'rgba(150,220,255,0.8)'; ctx.lineWidth = 3; circle(b.x, b.y, b.r + 8); ctx.stroke(); }
     if (b.super >= 1) {
       ctx.strokeStyle = `rgba(255,210,40,${0.5 + 0.4 * Math.sin(gameT * 8)})`; ctx.lineWidth = 3; circle(b.x, b.y, b.r + 12); ctx.stroke();
@@ -767,11 +1046,70 @@ function drawWorld() {
       ctx.shadowColor = '#ffe14a'; ctx.shadowBlur = 12;
       ctx.fillStyle = '#ffe14a'; starPath(p.x, p.y, p.r * 1.3, p.r * 0.55, p.spin); ctx.fill();
       ctx.shadowBlur = 0;
+    } else if (p.kind === 'ice') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx));
+      ctx.fillStyle = '#dff6ff'; ctx.strokeStyle = '#5ab0e0'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(p.r * 1.6, 0); ctx.lineTo(0, p.r * 0.6); ctx.lineTo(-p.r * 1.2, 0); ctx.lineTo(0, -p.r * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (p.kind === 'zap') {
+      const a = Math.atan2(p.vy, p.vx);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
+      ctx.shadowColor = '#ffe14a'; ctx.shadowBlur = 14; ctx.strokeStyle = '#fff6a0'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(-20, -6); ctx.lineTo(-10, 5); ctx.lineTo(0, -4); ctx.lineTo(8, 0); ctx.stroke();
+      ctx.restore();
+    } else if (p.kind === 'shuriken') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.spin * 2);
+      ctx.fillStyle = '#c8ccd4'; ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rad = i % 2 ? p.r * 0.35 : p.r * 1.2; ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (p.kind === 'fire') {
+      const k = 1 - p.trav / p.range;
+      ctx.shadowColor = '#ff7a1a'; ctx.shadowBlur = 12;
+      ctx.fillStyle = `rgba(255,${120 + 100 * k | 0},30,${0.5 + 0.5 * k})`; circle(p.x, p.y, p.r * (0.6 + 0.6 * k)); ctx.fill();
+      ctx.fillStyle = '#fff3a0'; circle(p.x, p.y, p.r * 0.35 * k + 1); ctx.fill();
+      ctx.shadowBlur = 0;
+    } else if (p.kind === 'bullet') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx));
+      ctx.fillStyle = '#ffd040'; rr(-12, -3, 18, 6, 3); ctx.fill();
+      ctx.restore();
+    } else if (p.kind === 'orb') {
+      ctx.shadowColor = '#b070ff'; ctx.shadowBlur = 18;
+      ctx.fillStyle = '#9a4aff'; circle(p.x, p.y, p.r); ctx.fill();
+      ctx.fillStyle = '#fff'; circle(p.x, p.y, p.r * 0.45); ctx.fill();
+      ctx.shadowBlur = 0;
     }
   }
-  // lobbed bombs
+  // lightning
+  for (const z of zaps) {
+    ctx.globalAlpha = Math.min(1, z.life * 4);
+    ctx.strokeStyle = '#fff6a0'; ctx.lineWidth = 4; ctx.shadowColor = '#ffe14a'; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.moveTo(z.x1, z.y1);
+    for (let i = 1; i < 6; i++) ctx.lineTo(z.x1 + (z.x2 - z.x1) * i / 6 + (Math.random() - 0.5) * 22, z.y1 + (z.y2 - z.y1) * i / 6 + (Math.random() - 0.5) * 22);
+    ctx.lineTo(z.x2, z.y2); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  }
+  // lobbed bombs / rockets / storm clouds
   for (const l of lobs) {
-    const k = l.t / l.T, x = l.x0 + (l.x1 - l.x0) * k, y = l.y0 + (l.y1 - l.y0) * k - Math.sin(Math.PI * k) * (l.isSuper ? 130 : 90);
+    const k = l.t / l.T;
+    if (l.kind === 'storm') {
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = '#3a3f55';
+      for (let i = 0; i < 5; i++) { circle(l.x1 - l.radius * 0.5 + i * l.radius * 0.25, l.y1 - 150 + (i % 2) * 14, l.radius * (0.25 + 0.15 * k)); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    const x = l.x0 + (l.x1 - l.x0) * k, y = l.y0 + (l.y1 - l.y0) * k - Math.sin(Math.PI * k) * (l.isSuper ? 130 : 90);
+    if (l.kind === 'rocket') {
+      const dx = (l.x1 - l.x0), dy = (l.y1 - l.y0) - Math.cos(Math.PI * k) * Math.PI * 130;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillStyle = '#9aa2ac'; rr(-14, -5, 24, 10, 5); ctx.fill();
+      ctx.fillStyle = '#ff3030'; ctx.beginPath(); ctx.moveTo(10, -5); ctx.lineTo(18, 0); ctx.lineTo(10, 5); ctx.fill();
+      ctx.fillStyle = '#ffb020'; circle(-16, 0, 4 + Math.random() * 3); ctx.fill();
+      ctx.restore();
+      continue;
+    }
     const R = l.isSuper ? 18 : 11;
     ctx.fillStyle = '#222'; circle(x, y, R); ctx.fill();
     ctx.fillStyle = '#e8322a'; circle(x - R * 0.3, y - R * 0.3, R * 0.35); ctx.fill();
@@ -823,23 +1161,21 @@ function drawAimGuide() {
   const col = isSuper ? 'rgba(255,210,40,0.45)' : 'rgba(255,255,255,0.35)';
   ctx.fillStyle = col;
   const C = CHARS[me.char];
-  if (C.lob) {
-    const d = Math.max(60, Math.min(s.dist, isSuper ? C.range + 60 : C.range));
+  const type = isSuper ? C.sup : C.aim, range = isSuper ? C.supRange : C.range;
+  if (type === 'target') {
+    const d = clampD(s.dist, range);
     const tx = me.x + Math.cos(s.ang) * d, ty = me.y + Math.sin(s.ang) * d;
-    circle(tx, ty, isSuper ? 120 : 65); ctx.fill();
+    circle(tx, ty, isSuper ? C.supR : C.aimR); ctx.fill();
     ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.setLineDash([8, 10]);
     ctx.beginPath(); ctx.moveTo(me.x, me.y); ctx.quadraticCurveTo((me.x + tx) / 2, (me.y + ty) / 2 - 80, tx, ty); ctx.stroke(); ctx.setLineDash([]);
-  } else if (isSuper && me.char === 'rocko') {
-    circle(me.x, me.y, 175); ctx.fill();
-  } else if (isSuper && me.char === 'pixie') {
-    circle(me.x, me.y, 200); ctx.fill();
+  } else if (type === 'self') {
+    circle(me.x, me.y, range); ctx.fill();
   } else {
-    const range = isSuper ? 680 : C.range;
     ctx.save(); ctx.translate(me.x, me.y); ctx.rotate(s.ang);
-    if (me.char === 'rocko' && !isSuper) {
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, range, -0.3, 0.3); ctx.closePath(); ctx.fill();
+    if (type === 'cone') {
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, range, -C.spread, C.spread); ctx.closePath(); ctx.fill();
     } else {
-      const w = isSuper ? 36 : 20;
+      const w = isSuper ? C.supW : C.aimW;
       ctx.fillRect(20, -w / 2, range - 20, w);
     }
     ctx.restore();
@@ -851,7 +1187,6 @@ function drawHUD() {
   buttons = [];
   const mm = Math.floor(timeLeft / 60), ss = String(Math.floor(timeLeft % 60)).padStart(2, '0');
   const cx = CW / 2;
-  ctx.direction = 'ltr';
   if (mode === 'team') {
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(cx - 120, 10, 240, 52, 14); ctx.fill();
     ctx.fillStyle = TEAM_COL[0]; rr(cx - 112, 16, 64, 40, 10); ctx.fill();
@@ -865,7 +1200,6 @@ function drawHUD() {
     ctx.direction = lang === 'he' ? 'rtl' : 'ltr';
     text(`${t('kills')}: ${me.kills}`, cx - 70, 37, 17, '#3dff7a');
     text(`${t('leader')}: ${lead}`, cx + 70, 37, 17, '#ffd040');
-    ctx.direction = 'ltr';
     text(`${mm}:${ss}`, cx, 37, 18, timeLeft < 20 ? '#ff6b6b' : '#fff');
   }
   // exit
@@ -937,50 +1271,69 @@ let menuT = 0;
 function drawMenu() {
   buttons = [];
   bg();
-  ctx.direction = lang === 'he' ? 'rtl' : 'ltr';
-  const w = Math.min(CW - 24, 460), x0 = (CW - w) / 2;
-  const compact = CH < 640;
-  let y = compact ? 34 : 48;
+  const rtl = lang === 'he';
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  const w = Math.min(CW - 20, 480), x0 = (CW - w) / 2;
+  const compact = CH < 700;
+  let y = compact ? 30 : 44;
   ctx.shadowColor = '#ff9a1a'; ctx.shadowBlur = 18;
-  text(t('title'), CW / 2, y, compact ? 34 : 42, '#ffd040');
+  text(t('title'), CW / 2, y, compact ? 30 : 40, '#ffd040');
   ctx.shadowBlur = 0;
-  y += compact ? 32 : 40;
+  y += compact ? 30 : 38;
   text(`🏆 ${trophies} ${t('trophies')}`, CW / 2, y, 18, '#fff');
-  // language
   button(10, 10, 84, 34, 'rgba(255,255,255,0.12)', () => setLang(lang === 'he' ? 'en' : 'he'));
   text(t('lang'), 52, 27, 14, '#fff');
-  y += compact ? 24 : 32;
-  text(t('pick'), CW / 2, y, 18, '#c9b8ff');
-  y += 16;
-  const gap = 10, cw = (w - gap) / 2;
-  const ch = Math.max(84, Math.min(140, (CH - y - (compact ? 230 : 260)) / 2 - gap));
+  y += compact ? 22 : 28;
+  text(t('pick'), CW / 2, y, 16, '#c9b8ff');
+  y += 14;
+  // fighter cards: 3 per row, cheaper first
+  const cols = 3, gap = 8, cw = (w - gap * (cols - 1)) / cols;
+  const rows = Math.ceil(CHAR_IDS.length / cols);
+  const bottomH = 76 + 52 + (compact ? 66 : 76) + 14;
+  const ch = Math.max(62, Math.min(112, (CH - y - bottomH) / rows - gap));
   CHAR_IDS.forEach((id, i) => {
-    const col = lang === 'he' ? 1 - (i % 2) : i % 2;
-    const cx = x0 + col * (cw + gap), cy = y + Math.floor(i / 2) * (ch + gap);
-    const sel = id === myChar;
-    button(cx, cy, cw, ch, sel ? 'rgba(255,200,60,0.28)' : 'rgba(255,255,255,0.08)', () => { myChar = id; localStorage.setItem('arena_char', id); });
-    if (sel) { ctx.strokeStyle = '#ffd040'; ctx.lineWidth = 3; rr(cx, cy, cw, ch, 16); ctx.stroke(); }
-    const R = Math.min(30, ch * 0.22);
-    drawChar(id, cx + cw / 2, cy + ch * 0.42, R, Math.PI / 2 + Math.sin(menuT * 1.5 + i) * 0.6, menuT + i);
-    text(CHAR_TXT[lang][id][0], cx + cw / 2, cy + ch * 0.76, 17, '#fff');
-    text(CHAR_TXT[lang][id][1], cx + cw / 2, cy + ch * 0.9, 12, '#c9b8ff', 'center', 'normal');
+    const row = Math.floor(i / cols), inRow = Math.min(cols, CHAR_IDS.length - row * cols);
+    const pos = rtl ? inRow - 1 - (i % cols) : i % cols;
+    const cx = x0 + (cols - inRow) * (cw + gap) / 2 + pos * (cw + gap), cy = y + row * (ch + gap);
+    const own = owned.includes(id), sel = id === myChar, view = id === viewChar;
+    button(cx, cy, cw, ch, sel ? 'rgba(255,200,60,0.28)' : own ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.35)', () => {
+      viewChar = id;
+      if (own) { myChar = id; localStorage.setItem('arena_char', id); }
+    });
+    if (sel || view) { ctx.strokeStyle = sel ? '#ffd040' : '#fff'; ctx.lineWidth = 3; rr(cx, cy, cw, ch, 14); ctx.stroke(); }
+    const R = Math.min(24, ch * 0.2);
+    ctx.globalAlpha = own ? 1 : 0.5;
+    drawChar(id, cx + cw / 2, cy + ch * 0.38, R, Math.PI / 2 + Math.sin(menuT * 1.5 + i) * 0.6, menuT + i);
+    ctx.globalAlpha = 1;
+    if (own) text(CHAR_TXT[lang][id][0], cx + cw / 2, cy + ch * 0.82, 14, '#fff');
+    else {
+      text(CHAR_TXT[lang][id][0], cx + cw / 2, cy + ch * 0.72, 13, '#bbb');
+      text(`🔒 🏆${CHARS[id].price}`, cx + cw / 2, cy + ch * 0.89, 12, trophies >= CHARS[id].price ? '#7dff9a' : '#ffd040');
+    }
   });
-  y += 2 * (ch + gap) + 4;
-  // description
-  const d = CHAR_TXT[lang][myChar];
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'; rr(x0, y, w, 52, 12); ctx.fill();
-  text(`${t('attack')}: ${d[2]}`, CW / 2, y + 16, 13, '#ffcf8a', 'center', 'normal');
-  text(d[3], CW / 2, y + 36, 13, '#ffe680', 'center', 'normal');
-  y += 64;
-  // modes
-  const bh = compact ? 58 : 70;
-  button(x0, y, w, bh, '#2f6fe0', () => startGame('team'));
-  text(t('team'), CW / 2, y + bh * 0.38, 20, '#fff');
-  text(t('teamSub'), CW / 2, y + bh * 0.72, 12, '#dbe8ff', 'center', 'normal');
-  y += bh + 10;
-  button(x0, y, w, bh, '#d9452f', () => startGame('ffa'));
-  text(t('ffa'), CW / 2, y + bh * 0.38, 20, '#fff');
-  text(t('ffaSub'), CW / 2, y + bh * 0.72, 12, '#ffe0da', 'center', 'normal');
+  y += rows * (ch + gap) + 2;
+  // description of the fighter you tapped
+  const v = viewChar, C = CHARS[v], d = CHAR_TXT[lang][v];
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; rr(x0, y, w, 68, 12); ctx.fill();
+  text(`${d[0]} – ${d[1]} · ❤ ${C.hp}`, CW / 2, y + 15, 14, '#fff');
+  text(`${t('attack')}: ${d[2]}`, CW / 2, y + 36, 12, '#ffcf8a', 'center', 'normal');
+  text(d[3], CW / 2, y + 55, 12, '#ffe680', 'center', 'normal');
+  y += 76;
+  if (!owned.includes(v)) {
+    const can = trophies >= C.price;
+    button(x0, y, w, 44, can ? '#2f9a4a' : 'rgba(255,255,255,0.1)', () => buyChar(v));
+    text(can ? `${t('buy')} ${d[0]} – 🏆 ${C.price}` : t('need', { n: C.price - trophies }), CW / 2, y + 22, 16, can ? '#fff' : '#aaa');
+  }
+  y += 52;
+  // game modes side by side
+  const bw = (w - 10) / 2, bh = compact ? 66 : 76;
+  const tx = rtl ? x0 + bw + 10 : x0, fx = rtl ? x0 : x0 + bw + 10;
+  button(tx, y, bw, bh, '#2f6fe0', () => startGame('team'));
+  text(t('teamShort'), tx + bw / 2, y + bh * 0.38, 17, '#fff');
+  text(t('teamSub2'), tx + bw / 2, y + bh * 0.72, 11, '#dbe8ff', 'center', 'normal');
+  button(fx, y, bw, bh, '#d9452f', () => startGame('ffa'));
+  text(t('ffa'), fx + bw / 2, y + bh * 0.38, 17, '#fff');
+  text(t('ffaSub2'), fx + bw / 2, y + bh * 0.72, 11, '#ffe0da', 'center', 'normal');
 }
 
 function drawResult() {
@@ -998,11 +1351,16 @@ function drawResult() {
   text(title, CW / 2, cy, 52, color);
   ctx.shadowBlur = 0;
   drawChar(myChar, CW / 2, cy + 90, 40, Math.PI / 2, menuT);
-  if (mode === 'team') { ctx.direction = 'ltr'; text(`${r.score[0]} : ${r.score[1]}`, CW / 2, cy + 165, 30, '#fff'); ctx.direction = lang === 'he' ? 'rtl' : 'ltr'; }
+  if (mode === 'team') { text(String(r.score[0]), CW / 2 - 40, cy + 165, 30, TEAM_COL[0]); text(':', CW / 2, cy + 165, 30, '#fff'); text(String(r.score[1]), CW / 2 + 40, cy + 165, 30, TEAM_COL[1]); }
   text(`${t('kills')}: ${r.kills}`, CW / 2, cy + 205, 20, '#fff');
   const sign = r.delta > 0 ? '+' : '';
   text(`🏆 ${sign}${r.delta}   (${trophies})`, CW / 2, cy + 240, 22, r.delta >= 0 ? '#7dff9a' : '#ff8a8a');
-  const w = Math.min(CW - 40, 320), x0 = (CW - w) / 2, by = cy + 285;
+  const nx = nextLocked();
+  if (nx) {
+    const name = CHAR_TXT[lang][nx][0], left = CHARS[nx].price - trophies;
+    text(left > 0 ? t('nextFighter', { n: left, name }) : t('canBuy', { name }), CW / 2, cy + 272, 15, left > 0 ? '#c9b8ff' : '#ffd040');
+  }
+  const w = Math.min(CW - 40, 320), x0 = (CW - w) / 2, by = cy + 300;
   button(x0, by, w, 58, '#2f9a4a', () => startGame(mode));
   text(t('again'), CW / 2, by + 29, 22, '#fff');
   button(x0, by + 70, w, 50, 'rgba(255,255,255,0.15)', () => goMenu());
