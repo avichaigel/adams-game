@@ -1,97 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#3a0f6e"/>
+      <stop offset="1" stop-color="#12051f"/>
+    </radialGradient>
+    <radialGradient id="boom" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.35" stop-color="#fff176"/>
+      <stop offset="0.75" stop-color="#ff9800"/>
+      <stop offset="1" stop-color="#ff3d00"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffdd00" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffdd00" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
   <!-- Background -->
-  <rect width="192" height="192" rx="40" fill="#1a0a2e"/>
-  <rect x="2" y="2" width="188" height="188" rx="38" fill="none" stroke="#8800ff" stroke-width="4"/>
+  <rect width="512" height="512" rx="104" fill="url(#bg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="96" fill="none" stroke="#8800ff" stroke-width="12"/>
 
-  <!-- ══════════ WIZARD (left) ══════════ -->
-  <!-- Robe -->
-  <polygon points="46,108 18,180 74,180" fill="#3300aa"/>
-  <polygon points="46,108 38,145 54,145" fill="#5500dd"/>
+  <!-- Little background stars -->
+  <g fill="#ffdd00" opacity="0.7">
+    <circle cx="70" cy="90" r="5"/><circle cx="440" cy="80" r="4"/><circle cx="455" cy="190" r="3"/>
+    <circle cx="60" cy="200" r="3"/><circle cx="420" cy="440" r="4"/><circle cx="95" cy="455" r="3"/>
+  </g>
 
-  <!-- Hat -->
-  <polygon points="46,8 18,70 74,70" fill="#3300aa"/>
-  <polygon points="46,8 22,64 70,64" fill="#5500dd"/>
-  <!-- Hat brim -->
-  <ellipse cx="46" cy="70" rx="30" ry="7" fill="#3300aa"/>
-  <!-- Hat star -->
-  <polygon points="46,28 48,36 56,36 50,40 52,48 46,44 40,48 42,40 36,36 44,36" fill="#ffcc00"/>
+  <!-- Speed lines (both are rushing at each other) -->
+  <g stroke="#cc99ff" stroke-width="9" stroke-linecap="round" opacity="0.75">
+    <line x1="30" y1="300" x2="75" y2="290"/><line x1="25" y1="350" x2="80" y2="340"/><line x1="40" y1="400" x2="80" y2="392"/>
+  </g>
+  <g stroke="#88ff99" stroke-width="9" stroke-linecap="round" opacity="0.75">
+    <line x1="482" y1="300" x2="440" y2="292"/><line x1="487" y1="350" x2="435" y2="342"/><line x1="472" y1="400" x2="435" y2="394"/>
+  </g>
 
-  <!-- Face -->
-  <circle cx="46" cy="90" r="19" fill="#f0c07a"/>
-  <!-- Angry eyebrows (furrowed inward) -->
-  <line x1="31" y1="79" x2="44" y2="84" stroke="#5a2a00" stroke-width="4" stroke-linecap="round"/>
-  <line x1="48" y1="84" x2="61" y2="79" stroke="#5a2a00" stroke-width="4" stroke-linecap="round"/>
-  <!-- Eyes (red, angry) -->
-  <ellipse cx="38" cy="89" rx="5" ry="4" fill="#ffbbbb"/>
-  <ellipse cx="54" cy="89" rx="5" ry="4" fill="#ffbbbb"/>
-  <circle cx="38" cy="89" r="3" fill="#cc0000"/>
-  <circle cx="54" cy="89" r="3" fill="#cc0000"/>
-  <circle cx="37" cy="88" r="1.2" fill="#000"/>
-  <circle cx="53" cy="88" r="1.2" fill="#000"/>
-  <!-- Angry grimace (bared teeth) -->
-  <path d="M 33 99 Q 46 108 59 99 Q 46 94 33 99" fill="#880000"/>
-  <line x1="38" y1="99" x2="38" y2="104" stroke="#fff" stroke-width="2.5"/>
-  <line x1="43" y1="100" x2="43" y2="105" stroke="#fff" stroke-width="2.5"/>
-  <line x1="49" y1="100" x2="49" y2="105" stroke="#fff" stroke-width="2.5"/>
-  <line x1="54" y1="99" x2="54" y2="104" stroke="#fff" stroke-width="2.5"/>
-  <!-- Beard -->
-  <ellipse cx="46" cy="109" rx="16" ry="9" fill="#cccccc"/>
+  <!-- ===== WIZARD (left), leaning in ===== -->
+  <g transform="rotate(14 180 330)">
+    <!-- Robe -->
+    <ellipse cx="170" cy="400" rx="82" ry="100" fill="#7700dd"/>
+    <text x="140" y="410" font-size="34" fill="#ffdd00" font-family="Arial">★</text>
+    <text x="175" y="445" font-size="30" fill="#ffdd00" font-family="Arial">★</text>
+    <!-- Head -->
+    <circle cx="178" cy="272" r="62" fill="#ffd580"/>
+    <!-- Eyes squeezed shut from the bump -->
+    <path d="M150 262 l16 9 l-16 9" fill="none" stroke="#220088" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M212 262 l-16 9 l16 9" fill="none" stroke="#220088" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Mouth: "ouch!" -->
+    <ellipse cx="183" cy="305" rx="14" ry="11" fill="#994400"/>
+    <!-- Hat -->
+    <polygon points="92,226 262,226 160,48" fill="#5500cc"/>
+    <ellipse cx="177" cy="226" rx="94" ry="24" fill="#6600dd"/>
+    <text x="150" y="170" font-size="40" fill="#ffdd00" font-family="Arial">✦</text>
+  </g>
 
-  <!-- Staff (pointing toward monster) -->
-  <line x1="68" y1="116" x2="90" y2="82" stroke="#6b3a1f" stroke-width="5" stroke-linecap="round"/>
-  <!-- Magic orb -->
-  <circle cx="91" cy="80" r="10" fill="#1133ff" opacity="0.85"/>
-  <circle cx="91" cy="80" r="7" fill="#5588ff"/>
-  <circle cx="88" cy="77" r="2.5" fill="#fff" opacity="0.9"/>
+  <!-- ===== MONSTER (right), leaning in ===== -->
+  <g transform="rotate(-12 345 340)">
+    <!-- Body -->
+    <ellipse cx="350" cy="330" rx="108" ry="102" fill="#22cc55"/>
+    <ellipse cx="350" cy="352" rx="80" ry="62" fill="#1fb34b" opacity="0.6"/>
+    <!-- Horns -->
+    <polygon points="290,250 318,160 340,242" fill="#ff3333"/>
+    <polygon points="410,250 382,160 360,242" fill="#ff3333"/>
+    <!-- Eyes (dizzy from the bump) -->
+    <circle cx="315" cy="305" r="22" fill="#ffee00"/>
+    <circle cx="385" cy="305" r="22" fill="#ffee00"/>
+    <path d="M305 297 l20 16 M325 297 l-20 16" stroke="#cc0000" stroke-width="6" stroke-linecap="round"/>
+    <path d="M375 297 l20 16 M395 297 l-20 16" stroke="#cc0000" stroke-width="6" stroke-linecap="round"/>
+    <!-- Angry brows -->
+    <line x1="290" y1="272" x2="335" y2="284" stroke="#220000" stroke-width="8" stroke-linecap="round"/>
+    <line x1="410" y1="272" x2="365" y2="284" stroke="#220000" stroke-width="8" stroke-linecap="round"/>
+    <!-- Mouth with fangs -->
+    <path d="M310 350 Q350 395 390 350 Z" fill="#000000"/>
+    <polygon points="322,352 330,374 338,355" fill="#ffffff"/>
+    <polygon points="378,352 370,374 362,355" fill="#ffffff"/>
+  </g>
 
-  <!-- ══════════ MONSTER (right) ══════════ -->
-  <!-- Head -->
-  <circle cx="148" cy="106" r="34" fill="#1e7a00"/>
-  <ellipse cx="140" cy="94" rx="21" ry="13" fill="#2aaa00" opacity="0.4"/>
-  <!-- Horns -->
-  <polygon points="132,74 124,44 143,70" fill="#0c3a00"/>
-  <polygon points="162,72 171,43 155,68" fill="#0c3a00"/>
-  <!-- Angry eyebrows (furrowed inward) -->
-  <line x1="126" y1="86" x2="141" y2="93" stroke="#0a2200" stroke-width="5" stroke-linecap="round"/>
-  <line x1="154" y1="93" x2="169" y2="86" stroke="#0a2200" stroke-width="5" stroke-linecap="round"/>
-  <!-- Eyes (white sclera + red iris) -->
-  <ellipse cx="135" cy="99" rx="9" ry="8" fill="#ffffff"/>
-  <ellipse cx="159" cy="99" rx="9" ry="8" fill="#ffffff"/>
-  <circle cx="132" cy="99" r="6" fill="#ff0000"/>
-  <circle cx="156" cy="99" r="6" fill="#ff0000"/>
-  <circle cx="130" cy="97" r="3" fill="#000"/>
-  <circle cx="154" cy="97" r="3" fill="#000"/>
-  <circle cx="129" cy="96" r="1.3" fill="#fff"/>
-  <circle cx="153" cy="96" r="1.3" fill="#fff"/>
-  <!-- Open roaring mouth -->
-  <path d="M 118 120 Q 148 148 178 120 L 178 134 Q 148 164 118 134 Z" fill="#880000"/>
-  <!-- Tongue -->
-  <ellipse cx="148" cy="142" rx="14" ry="9" fill="#ff1144"/>
-  <!-- Top fangs -->
-  <polygon points="121,120 124,137 128,120" fill="#ffffff"/>
-  <polygon points="133,122 136,141 140,122" fill="#ffffff"/>
-  <polygon points="144,123 147,143 151,123" fill="#ffffff"/>
-  <polygon points="157,122 161,141 165,122" fill="#ffffff"/>
-  <polygon points="167,120 170,137 174,120" fill="#ffffff"/>
-  <!-- Bottom fangs -->
-  <polygon points="128,133 131,120 134,133" fill="#ffe0e0"/>
-  <polygon points="145,136 148,121 151,136" fill="#ffe0e0"/>
-  <polygon points="163,133 166,120 169,133" fill="#ffe0e0"/>
-
-  <!-- ══════════ CLASH EXPLOSION (center, on top) ══════════ -->
-  <!-- Outer starburst rays -->
-  <polygon points="96,90 90,57 102,57" fill="#ffee00"/>
-  <polygon points="96,90 121,70 128,84" fill="#ffee00"/>
-  <polygon points="96,90 128,88 126,103" fill="#ffee00"/>
-  <polygon points="96,90 118,114 104,122" fill="#ffee00"/>
-  <polygon points="96,90 94,124 79,123" fill="#ffee00"/>
-  <polygon points="96,90 70,114 63,99" fill="#ffee00"/>
-  <polygon points="96,90 64,90 66,75" fill="#ffee00"/>
-  <polygon points="96,90 73,68 87,58" fill="#ffee00"/>
-  <!-- Orange glow -->
-  <circle cx="96" cy="90" r="19" fill="#ff8800"/>
-  <!-- Hot yellow center -->
-  <circle cx="96" cy="90" r="13" fill="#ffee00"/>
-  <!-- White-hot core -->
-  <circle cx="96" cy="90" r="8" fill="#ffffff"/>
+  <!-- ===== BONK! where the heads meet ===== -->
+  <circle cx="258" cy="215" r="110" fill="url(#glow)"/>
+  <polygon fill="url(#boom)" stroke="#ff3d00" stroke-width="5" stroke-linejoin="round"
+    points="258,120 276,175 330,150 300,198 360,215 300,232 330,282 276,255 258,310 240,255 186,282 216,232 156,215 216,198 186,150 240,175"/>
+  <g fill="#ffffff">
+    <polygon points="258,180 266,208 294,215 266,222 258,250 250,222 222,215 250,208"/>
+  </g>
+  <!-- Flying sparkles -->
+  <g fill="#fff176">
+    <polygon points="200,95 206,112 223,118 206,124 200,141 194,124 177,118 194,112"/>
+    <polygon points="330,90 335,103 348,108 335,113 330,126 325,113 312,108 325,103"/>
+    <polygon points="372,185 376,195 386,199 376,203 372,213 368,203 358,199 368,195"/>
+  </g>
 </svg>
