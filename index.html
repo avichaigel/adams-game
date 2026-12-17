@@ -80,11 +80,29 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-// Canvas size fits the screen
+// The game is laid out in "game units" (W x H, at most 480 x 720).
+// On bigger screens (tablets, large phones) the canvas is shown larger to fill the screen,
+// and it is drawn with extra pixels so it stays sharp.
 const W = Math.min(window.innerWidth - 10, 480);
 const H = Math.min(window.innerHeight - 80, 720);
-canvas.width = W;
-canvas.height = H;
+const VIEW_SCALE = Math.max(1, Math.min((window.innerWidth - 10) / W, (window.innerHeight - 80) / H));
+const PIXEL_SCALE = Math.min(VIEW_SCALE * (window.devicePixelRatio || 1), 2.5);
+const CANVAS_BORDER = 3; // matches the CSS border
+canvas.style.width = `${W * VIEW_SCALE + CANVAS_BORDER * 2}px`;
+canvas.style.height = `${H * VIEW_SCALE + CANVAS_BORDER * 2}px`;
+canvas.width = Math.round(W * PIXEL_SCALE);
+canvas.height = Math.round(H * PIXEL_SCALE);
+ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+
+// Screen position (from a touch or click) -> game units
+function canvasX(clientX) {
+    const r = canvas.getBoundingClientRect();
+    return (clientX - r.left - canvas.clientLeft) * W / canvas.clientWidth;
+}
+function canvasY(clientY) {
+    const r = canvas.getBoundingClientRect();
+    return (clientY - r.top - canvas.clientTop) * H / canvas.clientHeight;
+}
 
 // ---- LANGUAGE ----
 const STR = {
@@ -365,10 +383,9 @@ canvas.addEventListener('touchstart', (e) => {
     e.preventDefault();
     if (gameState === 'versus' || gameState === 'solo') { mpTouchStart(e); return; }
     if (gameState === 'gameover') {
-        const rect = canvas.getBoundingClientRect();
         const t0 = e.changedTouches[0];
-        const cx = t0.clientX - rect.left;
-        const cy = t0.clientY - rect.top;
+        const cx = canvasX(t0.clientX);
+        const cy = canvasY(t0.clientY);
         if (hitBtn(gameOverBtns.menu, cx, cy)) { gameState = 'menu'; return; }
         restartGame();
         return;
@@ -381,10 +398,9 @@ canvas.addEventListener('touchstart', (e) => {
     touchStartY = t0.clientY;
     for (const touch of e.changedTouches) {
         if (!joystick.active) {
-            const rect = canvas.getBoundingClientRect();
             joystick.active = true;
-            joystick.baseX = touch.clientX - rect.left;
-            joystick.baseY = touch.clientY - rect.top;
+            joystick.baseX = canvasX(touch.clientX);
+            joystick.baseY = canvasY(touch.clientY);
             joystick.touchX = joystick.baseX;
             joystick.touchY = joystick.baseY;
             joystick.touchId = touch.identifier;
@@ -400,9 +416,8 @@ canvas.addEventListener('touchmove', (e) => {
     if (gameState === 'versus' || gameState === 'solo') { mpTouchMove(e); return; }
     for (const touch of e.changedTouches) {
         if (touch.identifier === joystick.touchId) {
-            const rect = canvas.getBoundingClientRect();
-            joystick.touchX = touch.clientX - rect.left;
-            joystick.touchY = touch.clientY - rect.top;
+            joystick.touchX = canvasX(touch.clientX);
+            joystick.touchY = canvasY(touch.clientY);
         }
     }
 }, { passive: false });
@@ -446,14 +461,12 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => keys[e.key] = false);
 canvas.addEventListener('click', (e) => {
     if (gameState === 'versus' || gameState === 'solo') {
-        const rect = canvas.getBoundingClientRect();
-        if (hitBtn(mpExitRect(), e.clientX - rect.left, e.clientY - rect.top)) mpQuit();
+        if (hitBtn(mpExitRect(), canvasX(e.clientX), canvasY(e.clientY))) mpQuit();
         return;
     }
     if (gameState === 'gameover') {
-        const rect = canvas.getBoundingClientRect();
-        const cx = e.clientX - rect.left;
-        const cy = e.clientY - rect.top;
+        const cx = canvasX(e.clientX);
+        const cy = canvasY(e.clientY);
         if (hitBtn(gameOverBtns.menu, cx, cy)) { gameState = 'menu'; return; }
         restartGame();
         return;
@@ -1849,16 +1862,14 @@ function handleShopPoint(cx, cy) {
 }
 
 function handleMenuClick(e) {
-    const rect = canvas.getBoundingClientRect();
-    const cx = e.clientX - rect.left;
-    const cy = e.clientY - rect.top;
+    const cx = canvasX(e.clientX);
+    const cy = canvasY(e.clientY);
     handleMenuPoint(cx, cy);
 }
 
 function handleMenuTouch(touch) {
-    const rect = canvas.getBoundingClientRect();
-    const cx = touch.clientX - rect.left;
-    const cy = touch.clientY - rect.top;
+    const cx = canvasX(touch.clientX);
+    const cy = canvasY(touch.clientY);
     handleMenuPoint(cx, cy);
 }
 
@@ -2551,9 +2562,8 @@ function mpPlayerAt(sx, sy) {
 }
 
 function mpTouchStart(e) {
-    const rect = canvas.getBoundingClientRect();
     for (const touch of e.changedTouches) {
-        const sx = touch.clientX - rect.left, sy = touch.clientY - rect.top;
+        const sx = canvasX(touch.clientX), sy = canvasY(touch.clientY);
         if (hitBtn(mpExitRect(), sx, sy)) { mpQuit(); return; }
         const wz = mpPlayerAt(sx, sy);
         const p = mpToLocal(wz, sx, sy);
@@ -2569,11 +2579,10 @@ function mpAllHumans() {
     return mp.mode === 'solo' ? [mp.me] : mp.players;
 }
 function mpTouchMove(e) {
-    const rect = canvas.getBoundingClientRect();
     for (const touch of e.changedTouches) {
         for (const wz of mpAllHumans()) {
             if (wz.joy.id !== touch.identifier) continue;
-            const p = mpToLocal(wz, touch.clientX - rect.left, touch.clientY - rect.top);
+            const p = mpToLocal(wz, canvasX(touch.clientX), canvasY(touch.clientY));
             wz.joy.x = p.x; wz.joy.y = p.y;
         }
     }
@@ -2824,8 +2833,47 @@ function handleModeResultPoint(cx, cy) {
 }
 
 // ---- MAIN LOOP ----
+// ---- ANDROID / BROWSER "BACK" BUTTON ----
+// While you are anywhere except the main menu, one extra history step is kept,
+// so "back" goes back one screen inside the game. On the main menu, "back" leaves the game.
+let backStepPushed = false;
+let ignoreNextPop = false;
+function syncBackStep() {
+    if (gameState !== 'menu' && !backStepPushed) {
+        history.pushState({ game: true }, '');
+        backStepPushed = true;
+    } else if (gameState === 'menu' && backStepPushed) {
+        // Got back to the menu with a button: remove the extra step so one "back" leaves the game
+        backStepPushed = false;
+        ignoreNextPop = true;
+        history.back();
+    }
+}
+const BACK_TO = {
+    menuScores: 'menu', menuSkins: 'menu', modeSelect: 'menu', modeResult: 'menu', gameover: 'menu',
+    menuJoker: 'menu', jokerCode: 'menu', jokerSettings: 'menuJoker', skinMerge: 'menuJoker',
+};
+function handleBack() {
+    if (document.getElementById('wishOverlay').style.display === 'flex') { closeWishBox(); return; }
+    if (langMenuOpen) { langMenuOpen = false; return; }
+    if (gameState === 'playing') {
+        // First "back" pauses, a second one goes to the menu
+        if (!gamePaused) gamePaused = true; else gameState = 'menu';
+        return;
+    }
+    if (gameState === 'versus' || gameState === 'solo') { mpQuit(); return; }
+    if (BACK_TO[gameState]) gameState = BACK_TO[gameState];
+    // 'naming' (typing a name for the high score) stays until the name is entered
+}
+window.addEventListener('popstate', () => {
+    if (ignoreNextPop) { ignoreNextPop = false; return; }
+    backStepPushed = false;
+    handleBack();
+});
+
 function gameLoop() {
     frameCount++;
+    syncBackStep();
 
     if (gameState === 'menu') {
         drawMenu();
