@@ -345,6 +345,7 @@ function charge(b, n = 1) { if (b) b.super = Math.min(1, b.super + CHARS[b.char]
 function hurt(o, dmg, src) {
   if (!o.alive || endT || o.dashT > 0) return;
   if (o.shield > 0) { pops.push({ x: o.x, y: o.y - 34, text: '🛡', color: '#fff', life: 0.5 }); return; }
+  if (o === me && src && src.bot) dmg = Math.round(dmg * 0.65); // easier: bots hit you softer
   o.hp -= dmg; o.lastHurt = gameT; o.reveal = Math.max(o.reveal, 0.8); o.flash = 0.15;
   pops.push({ x: o.x + (Math.random() - 0.5) * 20, y: o.y - 34, text: String(dmg), color: o === me ? '#ff6b6b' : '#fff', life: 0.8 });
   if (o.hp <= 0) kill(o, src);
@@ -478,9 +479,9 @@ function botThink(b) {
     const inRange = d < (AI_REACH[b.char] || C.range * 0.95);
     const clear = C.aim === 'target' || lineClear(b.x, b.y, best.x, best.y);
     if (b.super >= 1 && botWantsSuper(b, d)) {
-      const a = aimAt(b, best, 0.1); useSuper(b, a.ang, a.dist);
-    } else if (inRange && clear && b.ammo >= 1 && Math.random() < 0.45) {
-      const a = aimAt(b, best, 0.25); attack(b, a.ang, a.dist);
+      const a = aimAt(b, best, 0.35); useSuper(b, a.ang, a.dist);
+    } else if (inRange && clear && b.ammo >= 1 && Math.random() < 0.25) {
+      const a = aimAt(b, best, 0.6); attack(b, a.ang, a.dist);
     }
   } else {
     if (!b.goal || Math.hypot(b.goal.x - b.x, b.goal.y - b.y) < 40 || Math.random() < 0.01)
@@ -522,7 +523,7 @@ function updateBrawler(b, dt) {
     b.inBush = isBush(b.x, b.y);
     return;
   }
-  if (b.bot) { b.thinkT -= dt; if (b.thinkT <= 0) { b.thinkT = 0.15 + Math.random() * 0.15; botThink(b); } }
+  if (b.bot) { b.thinkT -= dt; if (b.thinkT <= 0) { b.thinkT = 0.25 + Math.random() * 0.2; botThink(b); } }
   let mx = b.mx, my = b.my;
   if (b.bot && b.stuckT > 0) { mx = b.stuckDir.x; my = b.stuckDir.y; b.stuckT -= dt; }
   let l = Math.hypot(mx, my);
